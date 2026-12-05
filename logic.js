@@ -55,12 +55,13 @@
     week.days.forEach((d, i) => { d.name = WEEKDAYS[i]; });
   }
 
-  function addDay(week, kind) {
+  // iso: the new day's date (the app passes today).
+  function addDay(week, kind, iso) {
     if (week.days.length >= WEEKDAYS.length) throw new Error('A week holds at most Mon to Sun');
     const day = kind === 'interval'
       ? { focus: 'Intervals', ex: [], iv: { name: 'Intervals', items: [{ name: 'New exercise', work: 30, rest: 30, rounds: 6 }] } }
       : { focus: 'New day', ex: [{ name: 'New exercise', sets: [[8, 20], [8, 20], [8, 20]], ovr: null }], iv: null };
-    day.date = isoPlus(week.start, week.days.length);
+    day.date = iso;
     week.days.push(day);
     renumber(week);
     return day;

@@ -128,7 +128,7 @@
       '<span class="ex-meta" style="margin-left:auto">Every exercise inherits this unless overridden</span></div>';
     var placebar = coach ? '<div class="placebar"><label>Day label <input class="txt-input" value="' + esc(d.focus) + '" data-focus aria-label="Day label"></label><span class="pb-btns"><button class="btn small" data-mv="-1"' + (S.day === 0 ? ' disabled' : '') + '>Move earlier</button><button class="btn small" data-mv="1"' + (S.day === w.days.length - 1 ? ' disabled' : '') + '>Move later</button></span></div>' : '';
     var editor = '<div class="panel editor' + (coach ? '' : ' is-readonly') + '"><div class="editor-head"><div><div class="editor-title">Week ' + w.n + ' · ' + d.name + ' <span class="muted">- ' + esc(d.focus) + '</span></div>' +
-      '<div class="editor-meta">' + (d.iv ? 'Interval day · ' : d.ex.length + ' exercises · ') + 'day ' + (S.day + 1) + ' of ' + w.days.length + ' · ' + (coach ? '<input type="date" class="txt-input" style="width:auto;display:inline-block;padding:2px 6px;min-height:0" value="' + esc(d.date || '') + '" data-dday aria-label="Day date">' : (L.fmtDate(d.date) || 'no date')) + ' · week starts ' + (coach ? '<input type="date" class="txt-input" style="width:auto;display:inline-block;padding:2px 6px;min-height:0" value="' + esc(w.start) + '" data-wstart="' + w.n + '" aria-label="Week start date">' : (L.fmtWeekStart(w.start) || w.start)) + '</div></div>' +
+      '<div class="editor-meta">' + (d.iv ? 'Interval day · ' : d.ex.length + ' exercises · ') + 'day ' + (S.day + 1) + ' of ' + w.days.length + ' · ' + (coach ? '<input type="date" class="txt-input" style="width:auto;display:inline-block;padding:2px 6px;min-height:0" value="' + esc(d.date || today()) + '" data-dday aria-label="Day date">' : (L.fmtDate(d.date) || 'no date')) + '</div></div>' +
       '<div class="head-actions">' + (coach ? '' : '<button class="btn small primary" data-go="train">Train this day</button>') + '</div></div>' +
       placebar + exs + iv + (coach && !d.iv ? '<button class="add-ex" data-addex>+ Add exercise</button>' : '') + '</div>';
 
@@ -396,7 +396,7 @@
     }
     if ((b = q('[data-addday]'))) {
       var ad = b.dataset.addday.split(':'), wk2 = S.program.weeks[+ad[0] - 1];
-      L.addDay(wk2, ad[1] === 'iv' ? 'interval' : 'strength');
+      L.addDay(wk2, ad[1] === 'iv' ? 'interval' : 'strength', today());
       S.pick = null; S.week = wk2.n; S.day = wk2.days.length - 1; S.open[wk2.n] = true;
       return render();
     }
@@ -471,7 +471,6 @@
   });
   content.addEventListener('change', function (e) {
     var ds = e.target.dataset || {};
-    if (ds.wstart !== undefined) { S.program.weeks[+ds.wstart - 1].start = e.target.value; return render(); }
     if (ds.dday !== undefined) { curDay().date = e.target.value; return render(); }
     if (ds.def || ds.f !== undefined || ds.ov || ds.ivf || ds.exname !== undefined || ds.ivname !== undefined) { render(); }
   });
