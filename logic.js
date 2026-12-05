@@ -25,15 +25,15 @@
     return null;
   }
 
-  // Training days are Monday to Friday only, by position.
-  const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'];
+  // Training days are Monday to Sunday, by position.
+  const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
   function renumber(week) {
     week.days.forEach((d, i) => { d.name = WEEKDAYS[i]; });
   }
 
   function addDay(week, kind) {
-    if (week.days.length >= WEEKDAYS.length) throw new Error('A week holds at most Mon to Fri');
+    if (week.days.length >= WEEKDAYS.length) throw new Error('A week holds at most Mon to Sun');
     const day = kind === 'interval'
       ? { focus: 'Intervals', ex: [], iv: { name: 'Intervals', items: [{ name: 'New exercise', work: 30, rest: 30, rounds: 6 }] } }
       : { focus: 'New day', ex: [{ name: 'New exercise', sets: [[8, 20], [8, 20], [8, 20]], ovr: null }], iv: null };
