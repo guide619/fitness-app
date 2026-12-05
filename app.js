@@ -26,7 +26,8 @@
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function fmt(l) { return (Math.round(l * 100) / 100) + ' kg'; }
   function clock(t) { return Math.floor(t / 60) + ':' + ('0' + (t % 60)).slice(-2); }
-  function today() { return new Date().toISOString().slice(0, 10); }
+  // Local calendar date. toISOString() is UTC, which shows yesterday before 07:00 in Thailand.
+  function today() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
   function weekCount() { return S.program.weeks.length; }
   function curWeek() { return S.program.weeks[S.week - 1]; }
   function curDay() {

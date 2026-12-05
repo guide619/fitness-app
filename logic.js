@@ -25,11 +25,15 @@
     return null;
   }
 
+  // Training days are Monday to Friday only, by position.
+  const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'];
+
   function renumber(week) {
-    week.days.forEach((d, i) => { d.name = 'Day ' + (i + 1); });
+    week.days.forEach((d, i) => { d.name = WEEKDAYS[i]; });
   }
 
   function addDay(week, kind) {
+    if (week.days.length >= WEEKDAYS.length) throw new Error('A week holds at most Mon to Fri');
     const day = kind === 'interval'
       ? { focus: 'Intervals', ex: [], iv: { name: 'Intervals', items: [{ name: 'New exercise', work: 30, rest: 30, rounds: 6 }] } }
       : { focus: 'New day', ex: [{ name: 'New exercise', sets: [[8, 20], [8, 20], [8, 20]], ovr: null }], iv: null };
@@ -129,7 +133,7 @@
     return { id: meta.id, title: meta.title, date: meta.date, athlete: meta.athlete || '', week: tr.week, day: tr.day, sets, intervals, note, exported: false, comments: [] };
   }
 
-  const api = { mergeComments, buildSessionRecord, ruleFor, suggestLoad, lastResultFor, addDay, removeDay, moveDay, intervalPlan, topSetByWeek, parseProgram, parseLog };
+  const api = { renumber, mergeComments, buildSessionRecord, ruleFor, suggestLoad, lastResultFor, addDay, removeDay, moveDay, intervalPlan, topSetByWeek, parseProgram, parseLog };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.StrengthLog = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
