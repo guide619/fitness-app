@@ -126,7 +126,7 @@
       }
     });
     const note = Object.keys(tr.notes).map((k) => tr.notes[k]).filter(Boolean).join(' ');
-    return { id: meta.id, title: meta.title, date: meta.date, week: tr.week, day: tr.day, sets, intervals, note, exported: false, comments: [] };
+    return { id: meta.id, title: meta.title, date: meta.date, athlete: meta.athlete || '', week: tr.week, day: tr.day, sets, intervals, note, exported: false, comments: [] };
   }
 
   const api = { mergeComments, buildSessionRecord, ruleFor, suggestLoad, lastResultFor, addDay, removeDay, moveDay, intervalPlan, topSetByWeek, parseProgram, parseLog };
