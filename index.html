@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Strength Log</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<section id="login" class="login" hidden>
+  <form id="login-form" class="login-card panel">
+    <div class="brand"><div class="brand-mark">S</div><div class="brand-name">Strength Log</div></div>
+    <label for="code">Access code</label>
+    <input id="code" class="txt-input" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" required>
+    <button class="btn primary" type="submit">Enter</button>
+    <div id="login-error" class="login-error" role="alert"></div>
+  </form>
+</section>
+<div class="app" id="app" hidden>
+  <aside class="rail">
+    <div class="brand"><div class="brand-mark">S</div><div class="brand-name">Strength Log</div></div>
+    <nav class="nav" id="nav"></nav>
+    <div class="rail-foot">
+      <div>Local data · no account</div>
+      <div class="rail-foot-sub">Files move programs and logs</div>
+    </div>
+  </aside>
+  <main class="main">
+    <header class="topbar">
+      <div class="crumb"><span id="crumb-program">Program</span></div>
+      <div class="top-right">
+        <span class="local-pill"><span class="dot"></span>Local · this phone</span>
+        <span class="user-name" id="user-name"></span>
+        <span class="chip" id="role-badge"></span>
+        <button class="btn small" id="logout" type="button">Log out</button>
+      </div>
+    </header>
+    <div class="content" id="content"></div>
+  </main>
+</div>
+<div class="toast" id="toast" role="status"></div>
+<script src="logic.js"></script>
+<script src="access.js"></script>
+<script src="seed.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
