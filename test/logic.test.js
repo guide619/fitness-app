@@ -149,3 +149,15 @@ test('a week holds at most Mon to Sun: an eighth day is refused', () => {
   const wk = { n: 1, days: [1, 2, 3, 4, 5, 6, 7].map((i) => ({ name: 'x', focus: 'f', ex: [] })) };
   assert.throws(() => L.addDay(wk, 'strength'), /Mon to Sun/);
 });
+
+test('fmtWeekStart shows day and month', () => {
+  assert.equal(L.fmtWeekStart('2026-11-30'), '30 Nov');
+  assert.equal(L.fmtWeekStart('not a date'), '');
+});
+
+test('fmtDay gives weekday and date for each Mon to Sun slot', () => {
+  assert.equal(L.fmtDay('2026-11-30', 0), 'Mon 30 Nov');
+  assert.equal(L.fmtDay('2026-11-30', 6), 'Sun 6 Dec');
+  assert.equal(L.fmtDay('2026-12-07', 2), 'Wed 9 Dec');
+  assert.equal(L.fmtDay('bad', 0), '');
+});

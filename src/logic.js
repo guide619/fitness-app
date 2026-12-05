@@ -28,6 +28,24 @@
   // Training days are Monday to Sunday, by position.
   const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
+  const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  // iso: 'YYYY-MM-DD' (date input value). Date math in UTC so the local timezone never shifts the day.
+  function parseIso(iso) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || ''));
+    return m ? new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])) : null;
+  }
+  function fmtWeekStart(iso) {
+    const d = parseIso(iso);
+    return d ? d.getUTCDate() + ' ' + MONTHS[d.getUTCMonth()] : '';
+  }
+  // Slot i of a week (0 = Mon ... 6 = Sun) counted from the week's start date.
+  function fmtDay(iso, i) {
+    const d = parseIso(iso);
+    if (!d) return '';
+    d.setUTCDate(d.getUTCDate() + i);
+    return WEEKDAYS[i] + ' ' + d.getUTCDate() + ' ' + MONTHS[d.getUTCMonth()];
+  }
+
   function renumber(week) {
     week.days.forEach((d, i) => { d.name = WEEKDAYS[i]; });
   }
@@ -133,7 +151,7 @@
     return { id: meta.id, title: meta.title, date: meta.date, athlete: meta.athlete || '', week: tr.week, day: tr.day, sets, intervals, note, exported: false, comments: [] };
   }
 
-  const api = { renumber, mergeComments, buildSessionRecord, ruleFor, suggestLoad, lastResultFor, addDay, removeDay, moveDay, intervalPlan, topSetByWeek, parseProgram, parseLog };
+  const api = { fmtWeekStart, fmtDay, renumber, mergeComments, buildSessionRecord, ruleFor, suggestLoad, lastResultFor, addDay, removeDay, moveDay, intervalPlan, topSetByWeek, parseProgram, parseLog };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.StrengthLog = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

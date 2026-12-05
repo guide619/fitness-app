@@ -25,7 +25,7 @@
         { name: 'Ski erg', work: 30, rest: 30, rounds: 6 },
       ] } },
     ];
-    const starts = ['30 Nov', '7 Dec', '14 Dec', '21 Dec'];
+    const starts = ['2026-11-30', '2026-12-07', '2026-12-14', '2026-12-21'];
     const weeks = starts.map(function (start, i) {
       const days = JSON.parse(JSON.stringify(base));
       const deload = i === 3;
