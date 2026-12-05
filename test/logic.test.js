@@ -145,7 +145,7 @@ test('buildSessionRecord stores athlete name from meta', () => {
   assert.equal(s.athlete, 'Guide');
 });
 
-test('a week holds at most Mon to Fri: a sixth day is refused', () => {
-  const wk = { n: 1, days: [1, 2, 3, 4, 5].map((i) => ({ name: 'x', focus: 'f', ex: [] })) };
-  assert.throws(() => L.addDay(wk, 'strength'), /Mon to Fri/);
+test('a week holds at most Mon to Sun: an eighth day is refused', () => {
+  const wk = { n: 1, days: [1, 2, 3, 4, 5, 6, 7].map((i) => ({ name: 'x', focus: 'f', ex: [] })) };
+  assert.throws(() => L.addDay(wk, 'strength'), /Mon to Sun/);
 });
