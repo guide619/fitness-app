@@ -2,6 +2,7 @@
   'use strict';
   var L = window.StrengthLog;
   var KEY = 'strengthlog.v1';
+  var SESSION_KEY = 'strengthlog.session'; // tab-scoped login: survives reload, cleared when the tab closes
   var NAV = [['program', 'Program'], ['train', 'Train'], ['log', 'Log'], ['progress', 'Progress'], ['transfer', 'Transfer']];
 
   var S = load();
@@ -327,6 +328,7 @@
   }
   function enterApp(info) {
     S.role = info.role; S.name = info.name; S.view = 'program';
+    sessionStorage.setItem(SESSION_KEY, JSON.stringify({ role: info.role, name: info.name }));
     document.getElementById('login').hidden = true;
     document.getElementById('app').hidden = false;
     render();
@@ -339,7 +341,7 @@
     });
   });
   document.getElementById('logout').addEventListener('click', function () {
-    S.role = null; S.name = ''; showLogin('');
+    S.role = null; S.name = ''; sessionStorage.removeItem(SESSION_KEY); showLogin('');
   });
 
   function transferAction(k) {
@@ -476,5 +478,8 @@
   });
 
   setInterval(tick, 1000);
-  showLogin('');
+  var saved = null;
+  try { saved = JSON.parse(sessionStorage.getItem(SESSION_KEY)); } catch (e) { saved = null; }
+  if (saved && (saved.role === 'coach' || saved.role === 'athlete')) enterApp(saved);
+  else showLogin('');
 })();
