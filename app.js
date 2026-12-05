@@ -85,9 +85,9 @@
     var coach = S.role === 'coach', d = curDay(), w = curWeek(), def = S.program.def;
     var tree = S.program.weeks.map(function (wk) {
       var open = S.open[wk.n];
-      return '<button class="week-row' + (open ? ' open' : '') + '" data-wk="' + wk.n + '"><span class="chev"></span><span class="wk">Week ' + wk.n + '</span><span class="wk-meta">' + wk.start + (wk.deload ? ' · deload' : '') + '</span></button>' +
+      return '<button class="week-row' + (open ? ' open' : '') + '" data-wk="' + wk.n + '"><span class="chev"></span><span class="wk">Week ' + wk.n + '</span><span class="wk-meta">' + (L.fmtWeekStart(wk.start) || wk.start) + (wk.deload ? ' · deload' : '') + '</span></button>' +
         (open ? '<div class="day-list">' + wk.days.map(function (dd, i) {
-          return '<button class="day-row' + (S.week === wk.n && S.day === i ? ' selected' : '') + '" data-w="' + wk.n + '" data-d="' + i + '"><span class="dnum">' + dd.name + '</span><span class="dfocus">' + esc(dd.focus) + '</span></button>';
+          return '<button class="day-row' + (S.week === wk.n && S.day === i ? ' selected' : '') + '" data-w="' + wk.n + '" data-d="' + i + '"><span class="dnum">' + (L.fmtDay(wk.start, i) || dd.name) + '</span><span class="dfocus">' + esc(dd.focus) + '</span></button>';
         }).join('') + (coach ? dayActions(wk) : '<div class="daycount"><span>Days this week</span><b>' + wk.days.length + '</b></div>') + '</div>' : '');
     }).join('');
 
@@ -128,7 +128,7 @@
       '<span class="ex-meta" style="margin-left:auto">Every exercise inherits this unless overridden</span></div>';
     var placebar = coach ? '<div class="placebar"><label>Day label <input class="txt-input" value="' + esc(d.focus) + '" data-focus aria-label="Day label"></label><span class="pb-btns"><button class="btn small" data-mv="-1"' + (S.day === 0 ? ' disabled' : '') + '>Move earlier</button><button class="btn small" data-mv="1"' + (S.day === w.days.length - 1 ? ' disabled' : '') + '>Move later</button></span></div>' : '';
     var editor = '<div class="panel editor' + (coach ? '' : ' is-readonly') + '"><div class="editor-head"><div><div class="editor-title">Week ' + w.n + ' · ' + d.name + ' <span class="muted">- ' + esc(d.focus) + '</span></div>' +
-      '<div class="editor-meta">' + (d.iv ? 'Interval day · ' : d.ex.length + ' exercises · ') + 'day ' + (S.day + 1) + ' of ' + w.days.length + ' · week starts ' + w.start + '</div></div>' +
+      '<div class="editor-meta">' + (d.iv ? 'Interval day · ' : d.ex.length + ' exercises · ') + 'day ' + (S.day + 1) + ' of ' + w.days.length + ' · week starts ' + (coach ? '<input type="date" class="txt-input" style="width:auto;display:inline-block;padding:2px 6px;min-height:0" value="' + esc(w.start) + '" data-wstart="' + w.n + '" aria-label="Week start date">' : (L.fmtWeekStart(w.start) || w.start)) + '</div></div>' +
       '<div class="head-actions">' + (coach ? '' : '<button class="btn small primary" data-go="train">Train this day</button>') + '</div></div>' +
       placebar + exs + iv + (coach && !d.iv ? '<button class="add-ex" data-addex>+ Add exercise</button>' : '') + '</div>';
 
@@ -471,6 +471,7 @@
   });
   content.addEventListener('change', function (e) {
     var ds = e.target.dataset || {};
+    if (ds.wstart !== undefined) { S.program.weeks[+ds.wstart - 1].start = e.target.value; return render(); }
     if (ds.def || ds.f !== undefined || ds.ov || ds.ivf || ds.exname !== undefined || ds.ivname !== undefined) { render(); }
   });
 
