@@ -166,9 +166,9 @@ test('isoPlus moves a date by whole days', () => {
   assert.equal(L.isoPlus('bad', 1), '');
 });
 
-test('addDay gives the new day its own date: week start plus position', () => {
+test('addDay gives the new day the date passed in (today by default in the app)', () => {
   const wk = { n: 1, start: '2026-11-30', days: [] };
-  L.addDay(wk, 'strength');
-  L.addDay(wk, 'interval');
-  assert.deepEqual(wk.days.map((d) => d.date), ['2026-11-30', '2026-12-01']);
+  L.addDay(wk, 'strength', '2026-12-05');
+  L.addDay(wk, 'interval', '2026-12-06');
+  assert.deepEqual(wk.days.map((d) => d.date), ['2026-12-05', '2026-12-06']);
 });
