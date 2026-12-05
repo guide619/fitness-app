@@ -155,9 +155,20 @@ test('fmtWeekStart shows day and month', () => {
   assert.equal(L.fmtWeekStart('not a date'), '');
 });
 
-test('fmtDay gives weekday and date for each Mon to Sun slot', () => {
-  assert.equal(L.fmtDay('2026-11-30', 0), 'Mon 30 Nov');
-  assert.equal(L.fmtDay('2026-11-30', 6), 'Sun 6 Dec');
-  assert.equal(L.fmtDay('2026-12-07', 2), 'Wed 9 Dec');
-  assert.equal(L.fmtDay('bad', 0), '');
+test('fmtDate shows weekday, day and month of a day date', () => {
+  assert.equal(L.fmtDate('2026-11-30'), 'Mon 30 Nov');
+  assert.equal(L.fmtDate('2026-12-06'), 'Sun 6 Dec');
+  assert.equal(L.fmtDate('bad'), '');
+});
+
+test('isoPlus moves a date by whole days', () => {
+  assert.equal(L.isoPlus('2026-11-30', 2), '2026-12-02');
+  assert.equal(L.isoPlus('bad', 1), '');
+});
+
+test('addDay gives the new day its own date: week start plus position', () => {
+  const wk = { n: 1, start: '2026-11-30', days: [] };
+  L.addDay(wk, 'strength');
+  L.addDay(wk, 'interval');
+  assert.deepEqual(wk.days.map((d) => d.date), ['2026-11-30', '2026-12-01']);
 });

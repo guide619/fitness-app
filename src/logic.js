@@ -38,12 +38,17 @@
     const d = parseIso(iso);
     return d ? d.getUTCDate() + ' ' + MONTHS[d.getUTCMonth()] : '';
   }
-  // Slot i of a week (0 = Mon ... 6 = Sun) counted from the week's start date.
-  function fmtDay(iso, i) {
+  // Each training day stores its own date. Only used to fill a default for new days.
+  function isoPlus(iso, n) {
     const d = parseIso(iso);
     if (!d) return '';
-    d.setUTCDate(d.getUTCDate() + i);
-    return WEEKDAYS[i] + ' ' + d.getUTCDate() + ' ' + MONTHS[d.getUTCMonth()];
+    d.setUTCDate(d.getUTCDate() + n);
+    return d.toISOString().slice(0, 10);
+  }
+  function fmtDate(iso) {
+    const d = parseIso(iso);
+    if (!d) return '';
+    return WEEKDAYS[(d.getUTCDay() + 6) % 7] + ' ' + d.getUTCDate() + ' ' + MONTHS[d.getUTCMonth()];
   }
 
   function renumber(week) {
@@ -55,6 +60,7 @@
     const day = kind === 'interval'
       ? { focus: 'Intervals', ex: [], iv: { name: 'Intervals', items: [{ name: 'New exercise', work: 30, rest: 30, rounds: 6 }] } }
       : { focus: 'New day', ex: [{ name: 'New exercise', sets: [[8, 20], [8, 20], [8, 20]], ovr: null }], iv: null };
+    day.date = isoPlus(week.start, week.days.length);
     week.days.push(day);
     renumber(week);
     return day;
@@ -151,7 +157,7 @@
     return { id: meta.id, title: meta.title, date: meta.date, athlete: meta.athlete || '', week: tr.week, day: tr.day, sets, intervals, note, exported: false, comments: [] };
   }
 
-  const api = { fmtWeekStart, fmtDay, renumber, mergeComments, buildSessionRecord, ruleFor, suggestLoad, lastResultFor, addDay, removeDay, moveDay, intervalPlan, topSetByWeek, parseProgram, parseLog };
+  const api = { fmtWeekStart, fmtDate, isoPlus, renumber, mergeComments, buildSessionRecord, ruleFor, suggestLoad, lastResultFor, addDay, removeDay, moveDay, intervalPlan, topSetByWeek, parseProgram, parseLog };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.StrengthLog = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
