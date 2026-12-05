@@ -51,6 +51,12 @@
     return WEEKDAYS[(d.getUTCDay() + 6) % 7] + ' ' + d.getUTCDate() + ' ' + MONTHS[d.getUTCMonth()];
   }
 
+  // Athlete log file name. Name is slugged for file names; Unicode letters are kept (Thai, etc.).
+  function logFileName(name, iso) {
+    const slug = String(name || '').trim().toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-+|-+$/g, '');
+    return 'athlete-log-' + (slug ? slug + '-' : '') + iso + '.json';
+  }
+
   function renumber(week) {
     week.days.forEach((d, i) => { d.name = WEEKDAYS[i]; });
   }
@@ -158,7 +164,7 @@
     return { id: meta.id, title: meta.title, date: meta.date, athlete: meta.athlete || '', week: tr.week, day: tr.day, sets, intervals, note, exported: false, comments: [] };
   }
 
-  const api = { fmtWeekStart, fmtDate, isoPlus, renumber, mergeComments, buildSessionRecord, ruleFor, suggestLoad, lastResultFor, addDay, removeDay, moveDay, intervalPlan, topSetByWeek, parseProgram, parseLog };
+  const api = { logFileName, fmtWeekStart, fmtDate, isoPlus, renumber, mergeComments, buildSessionRecord, ruleFor, suggestLoad, lastResultFor, addDay, removeDay, moveDay, intervalPlan, topSetByWeek, parseProgram, parseLog };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.StrengthLog = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
