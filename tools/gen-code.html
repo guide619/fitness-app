@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Strength Log · Code generator</title>
+<style>
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; background: #f4f5f7; color: #16181d; margin: 0; padding: 16px; }
+  main { max-width: 420px; margin: 24px auto; background: #fff; border: 1px solid #dfe2e8; border-radius: 12px; padding: 20px; display: flex; flex-direction: column; gap: 12px; }
+  h1 { font-size: 18px; margin: 0; }
+  label { font-size: 12px; color: #4b5563; }
+  input, select, button { font: inherit; font-size: 16px; padding: 10px 12px; border-radius: 8px; border: 1px solid #c7cdd6; min-height: 44px; box-sizing: border-box; width: 100%; }
+  button { background: #16181d; color: #fff; border: 0; cursor: pointer; }
+  #out { font-family: ui-monospace, Menlo, monospace; font-size: 13px; word-break: break-all; background: #fafbfc; border: 1px dashed #c7cdd6; border-radius: 8px; padding: 10px; min-height: 44px; }
+  .warn { font-size: 12px; color: #8a5a00; background: #fff6e0; border: 1px solid #f0dca8; border-radius: 8px; padding: 10px; }
+  .err { color: #b42318; font-size: 12.5px; min-height: 16px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Generate access code</h1>
+  <label for="salt">Salt (must match SALT in src/access.js)</label>
+  <input id="salt" type="password" autocomplete="off" spellcheck="false">
+  <label for="name">Display name (optional)</label>
+  <input id="name" type="text" maxlength="40" autocomplete="off">
+  <label for="role">Role</label>
+  <select id="role">
+    <option value="coach">Coach</option>
+    <option value="athlete">Athlete</option>
+  </select>
+  <button id="gen" type="button">Generate code</button>
+  <label>Code</label>
+  <div id="out" aria-live="polite"></div>
+  <button id="copy" type="button">Copy code</button>
+  <div id="err" class="err" role="alert"></div>
+  <div class="warn">Login checks codes with the same salt, so it sits in src/access.js. Anyone who can read that file can make a coach code.</div>
+</main>
+<script src="../src/access.js"></script>
+<script>
+  (function () {
+    var saltEl = document.getElementById('salt');
+    var out = document.getElementById('out');
+    var err = document.getElementById('err');
+    document.getElementById('gen').addEventListener('click', async function () {
+      err.textContent = '';
+      var salt = saltEl.value;
+      if (!salt) { err.textContent = 'Type the salt first.'; return; }
+      out.textContent = await window.StrengthAccess.makeCode(document.getElementById('role').value, salt, document.getElementById('name').value);
+    });
+    document.getElementById('copy').addEventListener('click', function () {
+      if (out.textContent) navigator.clipboard.writeText(out.textContent);
+    });
+  })();
+</script>
+</body>
+</html>

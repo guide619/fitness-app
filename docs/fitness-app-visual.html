@@ -1,0 +1,907 @@
+<!--
+  Topic: Fitness app for strength and conditioning programs (new UI, nothing to match; wireframe fidelity, neutral palette).
+  Questions reflected (all answered, so no region is assumed):
+    q1 (B) me plus my coach: Athlete / Coach role switch in the top bar, no accounts
+    q2 (A) structured builder: weeks > days > exercises > sets, save day as template
+    q3 (A,B,C) set captures exercise, set no., reps, load, RPE, and a note per exercise and session
+    q4 (A) block of weeks with start and end dates, each week has named days; the count of days is NOT fixed (set per week in the editor)
+    q5 (B) double progression: suggested next load shown while training, always overridable
+    q6 (B) export and import: Transfer screen with program file and log file; no hosted backend, no invite code, no sign-in
+    q7 (A,B,C) coach writes and edits the program, reads logs and comments, sees progress charts; no roster (D not chosen)
+    q8 (B) one global progression default, per-exercise override in the program editor
+    q9 (A) session flow: set by set, one exercise at a time, big tap targets, rest timer starts itself
+    q11 (B) conditioning logged as a separate interval block, its own day, not as set rows; work, rest and rounds belong to each exercise in it
+  q10 (hosted backend) fell away with q6: nothing drawn for it.
+  Redraw: the previous file only showed q1-q3 as a first cut, so this version adds the role switch, Transfer screen (q6),
+  coach log and comments (q7), progress charts (q7), global default and override (q8), set-by-set session with rest timer (q9),
+  interval block (q11), and block dates (q4). No invite-code or backend flow is drawn anywhere.
+  v3 (feedback: "run it in mobile webapp"): phone-first web app. One fluid column (max 560px, centred on wide screens),
+  bottom tab bar (Program, Train, Log, Progress, Transfer), 48px+ touch targets, 16px inputs, role switch in a sticky top bar,
+  no fixed desktop widths. Same screens and behaviour as v2; Q6 B, Q7 A/B/C with Q1 B, Q8 B, Q9 A, Q11 B kept. Q10 stays gone.
+  v4 (feedback: "I don't want to fix 4 days training"): no fixed day count. Each week owns its own day list; the coach sets
+  the number of training days per week with a day-count control (minus / plus, plus + strength day / + interval day) in the
+  Program screen. The interval block (Q11 B) is now a day of its own that can be placed anywhere in the week (move earlier /
+  later), not "Day 4". Days are numbered by position, so numbers follow placement. Week 4 shows a different count (2 days).
+  Q6 B, Q7 A/B/C with Q1 B, Q8 B, Q9 A, Q11 B kept; Q10 stays gone.
+  v5 (feedback: "I want to add day or remove day function instead"): the "Training days this week" minus / plus count control is
+  gone. Each open week (coach) now has explicit Add day (choose Strength day or Interval day) and Remove day (choose which day,
+  then a confirm step; also reachable from the day editor for the selected day). No fixed number of days; the interval block
+  stays its own day (Q11 B). Q4 A, Q6 B, Q7 A/B/C with Q1 B, Q8 B, Q9 A kept; Q10 stays gone. Nothing else changed.
+  v6 (feedback: "Interval day should editable the exercise and also add too"): on an interval day the coach can now edit the
+  exercises inside the interval block (name, plus the block's work, rest and rounds fields, kept) and add or remove exercises
+  in the block ("+ Add exercise to block"). Athlete sees them read-only. Train screen lists the block's exercises.
+  Q4 A, Q6 B, Q7 A/B/C with Q1 B, Q8 B, Q9 A, Q11 B kept; Q10 stays gone. Nothing else changed.
+  v7 (feedback: "interval session i would like to custom work and rest in each workout"): work, rest and rounds moved from the
+  whole interval block onto each exercise inside it. Coach edits work/rest/rounds per exercise (add and remove exercise kept);
+  athlete's Train view lists each exercise with its own values and runs them in order, each for its own rounds. The block stays
+  its own day (Q11 B). Q4 A, Q6 B, Q7 A/B/C with Q1 B, Q8 B, Q9 A kept; Q10 stays gone. Nothing else changed.
+  System font stack only, no network requests. Click through: role switch, week/day tree, Train, Log, Progress, Transfer.
+-->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Strength Log — prototype</title>
+<style>
+
+  :root {
+    --bg: #f4f5f7;
+    --surface: #ffffff;
+    --ink: #16181d;
+    --ink-2: #4b5563;
+    --ink-3: #7a8290;
+    --ink-4: #9aa1ac;
+    --line: #e4e7ec;
+    --line-soft: #eef0f3;
+    --accent: #3a5bd9;
+    --accent-ink: #2d45a8;
+    --accent-soft: #eef1fb;
+    --good: #1f7a4d;
+    --good-soft: #e9f6ef;
+    --good-line: #bfe3d0;
+    --radius: 11px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    font-size: 14px;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+  }
+  button, input, textarea { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  :focus-visible { outline: 2px solid #9db1f5; outline-offset: 2px; }
+
+  .app { display: flex; min-height: 100vh; }
+
+  /* ---------- Rail ---------- */
+  .rail {
+    width: 228px; flex: 0 0 228px;
+    background: var(--surface);
+    border-right: 1px solid #e6e8ec;
+    display: flex; flex-direction: column;
+    padding: 18px 14px;
+    position: sticky; top: 0; height: 100vh;
+  }
+  .brand { display: flex; align-items: center; gap: 9px; padding: 2px 8px 20px; }
+  .brand-mark {
+    width: 26px; height: 26px; border-radius: 7px;
+    background: var(--ink); color: #fff;
+    font-size: 12px; font-weight: 700;
+    display: grid; place-items: center;
+    letter-spacing: -0.02em;
+  }
+  .brand-name { font-size: 13.5px; font-weight: 650; letter-spacing: -0.01em; }
+  .nav { display: flex; flex-direction: column; gap: 2px; }
+  .nav-item {
+    display: flex; align-items: center; gap: 10px;
+    width: 100%; text-align: left;
+    background: none; border: 0;
+    padding: 8px 10px; border-radius: 8px;
+    font-size: 13px; color: #3f4652;
+  }
+  .nav-item svg { width: 15px; height: 15px; opacity: 0.7; flex: 0 0 auto; }
+  .nav-item:hover { background: #f4f5f7; }
+  .nav-item.active { background: var(--accent-soft); color: var(--accent-ink); font-weight: 600; }
+  .nav-item.active svg { opacity: 1; }
+  .rail-foot { margin-top: auto; padding: 12px 10px 4px; border-top: 1px solid var(--line-soft); font-size: 10.5px; color: var(--ink-3); }
+  .rail-foot-sub { color: var(--ink-4); margin-top: 2px; }
+
+  /* ---------- Top bar ---------- */
+  .main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .topbar {
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    padding: 0 32px; height: 56px;
+    border-bottom: 1px solid #e6e8ec;
+    background: #fbfbfc;
+    position: sticky; top: 0; z-index: 20;
+  }
+  .crumb { font-size: 12px; color: var(--ink-3); display: flex; gap: 8px; align-items: center; }
+  .crumb strong { color: #2a2f38; font-weight: 550; }
+  .crumb .sep { color: #c3c9d1; }
+  .top-right { display: flex; align-items: center; gap: 8px; }
+  .local-pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    border: 1px solid #dfe2e8; background: #fff;
+    border-radius: 999px; padding: 4px 10px;
+    font-size: 11px; color: #505866;
+  }
+  .local-pill .dot { width: 6px; height: 6px; border-radius: 50%; background: #3f9c6a; }
+  .assumed-tag {
+    font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase;
+    border: 1px dashed #bfc6d1; color: #7a8290;
+    padding: 3px 8px; border-radius: 999px;
+    background: #fff; white-space: nowrap;
+  }
+
+  /* ---------- Page ---------- */
+  .content { padding: 28px 32px 80px; width: 100%; max-width: 1160px; margin: 0 auto; }
+  .page-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; margin-bottom: 22px; }
+  .eyebrow { font-size: 10.5px; letter-spacing: 0.09em; text-transform: uppercase; color: #8a919d; margin-bottom: 6px; }
+  h1 { font-size: 26px; letter-spacing: -0.025em; margin: 0; font-weight: 650; }
+  .h1-muted { color: var(--ink-4); font-weight: 450; }
+  .sub { color: #6b7280; font-size: 12.5px; margin-top: 6px; }
+
+  .assumed-region {
+    position: relative;
+    border: 1px dashed #c7cdd6;
+    border-radius: 14px;
+    padding: 14px;
+  }
+  .region-tag {
+    position: absolute; top: -10px; right: 16px;
+    background: var(--bg);
+    border: 1px dashed #c7cdd6;
+    color: var(--ink-3);
+    font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase;
+    padding: 2px 8px; border-radius: 999px;
+  }
+
+  /* ---------- Program ---------- */
+  .program-grid { display: grid; grid-template-columns: 264px minmax(0, 1fr); gap: 16px; align-items: start; }
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    box-shadow: 0 1px 2px rgba(16, 24, 40, 0.035);
+  }
+  .tree-panel { padding: 10px; }
+  .panel-head {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 4px 6px 10px;
+    font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.08em;
+    color: var(--ink-4); font-weight: 600;
+  }
+  .panel-head .count { font-size: 10.5px; letter-spacing: 0; text-transform: none; color: #a6acb6; font-weight: 450; }
+
+  .week-row {
+    display: flex; align-items: center; gap: 8px;
+    width: 100%; background: none; border: 0;
+    padding: 8px; border-radius: 7px;
+    font-size: 12.5px; color: #333a45; text-align: left;
+  }
+  .week-row:hover { background: #f6f7f9; }
+  .chev {
+    width: 0; height: 0; flex: 0 0 auto;
+    border-left: 5px solid #8a919d;
+    border-top: 3.5px solid transparent;
+    border-bottom: 3.5px solid transparent;
+    transition: transform 0.12s ease;
+  }
+  .week-row.open .chev { transform: rotate(90deg); }
+  .wk { font-weight: 600; }
+  .wk-meta { margin-left: auto; font-size: 10.5px; color: #a6acb6; font-weight: 400; }
+  .day-list { display: flex; flex-direction: column; gap: 1px; padding: 2px 0 8px 10px; }
+  .day-row {
+    display: flex; align-items: baseline; gap: 8px;
+    text-align: left; background: none; border: 0;
+    border-left: 2px solid var(--line-soft);
+    padding: 6px 8px 6px 10px;
+    border-radius: 0 6px 6px 0;
+    font-size: 12px; color: var(--ink-2);
+  }
+  .day-row:hover { background: #f6f7f9; }
+  .day-row.selected { background: var(--accent-soft); border-left-color: var(--accent); color: var(--accent-ink); }
+  .dnum { font-weight: 600; white-space: nowrap; }
+  .dfocus { color: var(--ink-4); font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .day-row.selected .dfocus { color: #6b7bc4; }
+
+  .daycount { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 6px 0 4px 10px; padding: 6px 8px; border: 1px dashed var(--line, #d5d9e0); border-radius: 8px; font-size: 13px; color: var(--ink-2); }
+  .dc-ctl { display: inline-flex; align-items: center; gap: 10px; }
+  .dc-ctl .btn { min-width: 44px; min-height: 44px; font-size: 18px; }
+  .dc-ctl b, .daycount > b { font-size: 16px; min-width: 18px; text-align: center; }
+  .dayacts { margin: 6px 0 10px 10px; }
+  .dayacts .row { display: flex; gap: 8px; }
+  .dayacts .btn { min-height: 48px; flex: 1; }
+  .dayacts .pick { margin-top: 8px; padding: 8px; border: 1px dashed #c3c8d2; border-radius: 8px; background: #fff; display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--ink-2); }
+  .dayacts .pick .btn { flex: none; width: 100%; text-align: left; }
+  .dayacts .pick .btn.danger { border-color: #d9534f; color: #b3261e; }
+  .dc-add { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 10px 10px; }
+  .dc-add .btn { min-height: 44px; }
+  .placebar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; padding: 8px 10px; background: #f6f7f9; border-radius: 8px; font-size: 13px; }
+  .placebar label { display: flex; align-items: center; gap: 6px; }
+  .txt-input { font-size: 16px; min-height: 40px; padding: 4px 8px; border: 1px solid #d5d9e0; border-radius: 6px; width: 150px; }
+  .pb-btns { display: flex; gap: 6px; flex-wrap: wrap; }
+  .pb-btns .btn { min-height: 44px; }
+  .editor { padding: 18px 18px 16px; }
+  .editor-head {
+    display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+    padding-bottom: 14px; margin-bottom: 14px;
+    border-bottom: 1px solid var(--line-soft);
+  }
+  .editor-title { font-size: 17px; font-weight: 650; letter-spacing: -0.015em; }
+  .editor-title .muted { color: var(--ink-4); font-weight: 450; }
+  .editor-meta { font-size: 12px; color: var(--ink-3); margin-top: 4px; }
+  .head-actions { display: flex; gap: 8px; flex: 0 0 auto; }
+
+  .btn {
+    border: 1px solid #dfe2e8; background: #fff; color: #3f4652;
+    font-size: 12.5px; font-weight: 500;
+    padding: 7px 12px; border-radius: 8px;
+  }
+  .btn:hover { background: #f7f8fa; border-color: #cfd4dc; }
+  .btn.primary { background: var(--ink); border-color: var(--ink); color: #fff; }
+  .btn.primary:hover { background: #2a2d35; border-color: #2a2d35; }
+  .btn.primary:disabled { background: #eef0f3; border-color: #eef0f3; color: var(--good); cursor: default; }
+  .btn.small { font-size: 11.5px; padding: 5px 10px; border-radius: 7px; }
+
+  .ex-card {
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 12px 14px 10px;
+    margin-bottom: 10px;
+    background: #fff;
+  }
+  .ex-card:last-child { margin-bottom: 0; }
+  .ex-top { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+  .ex-name-input {
+    border: 0; background: transparent;
+    font-size: 14px; font-weight: 600; letter-spacing: -0.01em;
+    padding: 2px 4px; margin-left: -4px;
+    border-radius: 5px;
+    flex: 0 1 220px; min-width: 120px;
+  }
+  .ex-name-input:hover { background: #f6f7f9; }
+  .ex-name-input:focus { background: #fff; box-shadow: 0 0 0 1px #c9d0ff; outline: none; }
+  .ex-meta { font-size: 11.5px; color: var(--ink-4); margin-left: auto; text-align: right; }
+  .x-btn {
+    border: 0; background: none; color: #b3b9c3;
+    font-size: 13px; line-height: 1;
+    padding: 3px 4px; border-radius: 4px;
+    flex: 0 0 auto;
+  }
+  .x-btn:hover { color: #6b7280; background: #f3f4f6; }
+
+  .set-table { width: 100%; max-width: 330px; border-collapse: collapse; }
+  .set-table th {
+    font-size: 9.5px; text-transform: uppercase; letter-spacing: 0.07em;
+    color: var(--ink-4); font-weight: 600;
+    text-align: left; padding: 4px 0;
+  }
+  .set-table td { padding: 3px 0; border-top: 1px solid #f0f2f5; vertical-align: middle; }
+  .set-table th:first-child, .set-table td:first-child { width: 38px; }
+  .set-table th:nth-child(2), .set-table td:nth-child(2) { width: 88px; padding-right: 8px; }
+  .set-table th:nth-child(3), .set-table td:nth-child(3) { width: 104px; padding-right: 8px; }
+  .set-table th:last-child, .set-table td:last-child { width: 26px; text-align: right; }
+  .set-num { font-size: 11.5px; color: var(--ink-4); font-variant-numeric: tabular-nums; }
+  .num-input {
+    width: 100%; height: 29px;
+    border: 1px solid var(--line); border-radius: 6px;
+    padding: 2px 7px;
+    font-size: 12.5px; background: #fbfbfc;
+    font-variant-numeric: tabular-nums;
+  }
+  .num-input:focus { background: #fff; border-color: #aab8f5; outline: none; box-shadow: 0 0 0 3px #eef1fd; }
+  .add-set {
+    background: none; border: 0;
+    color: #4a5fc4; font-size: 11.5px; font-weight: 550;
+    padding: 7px 0 2px;
+  }
+  .add-set:hover { color: var(--accent-ink); }
+  .add-ex {
+    width: 100%;
+    border: 1px dashed #d5dae2; background: #fafbfc;
+    color: #5b6472; border-radius: 9px;
+    padding: 10px; font-size: 12px; font-weight: 550;
+    margin-top: 4px;
+  }
+  .add-ex:hover { border-color: #b9c1ce; background: #f6f7f9; }
+
+  /* ---------- Train ---------- */
+  .session-card {
+    display: flex; align-items: center; gap: 24px; flex-wrap: wrap;
+    background: #fff; border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 16px 18px; margin-bottom: 14px;
+    box-shadow: 0 1px 2px rgba(16, 24, 40, 0.035);
+  }
+  .session-title { font-size: 16.5px; font-weight: 650; letter-spacing: -0.015em; }
+  .session-sub { font-size: 12px; color: var(--ink-3); margin-top: 3px; }
+  .progress-box { flex: 1; min-width: 190px; max-width: 320px; margin-left: auto; }
+  .progress-track { height: 6px; background: #eceef2; border-radius: 999px; overflow: hidden; }
+  .progress-fill { display: block; height: 100%; width: 0; background: var(--accent); border-radius: 999px; transition: width 0.18s ease; }
+  .progress-fill.complete { background: #2f9a6a; }
+  .progress-label { font-size: 11.5px; color: var(--ink-3); margin-top: 6px; font-variant-numeric: tabular-nums; }
+  .progress-label strong { color: #333a45; }
+
+  .train-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(300px, 460px);
+    column-gap: 32px;
+    align-items: start;
+    padding-bottom: 8px;
+  }
+  .train-head { grid-column: 1; grid-row: 1; padding-top: 2px; min-width: 0; }
+  .train-sets { grid-column: 2; grid-row: 1; min-width: 0; }
+  .ex-count { font-size: 11px; color: #8a919d; margin-top: 12px; font-variant-numeric: tabular-nums; }
+  .train-head .ex-meta { text-align: left; margin: 4px 0 0; }
+  .ex-name { font-size: 14.5px; font-weight: 600; letter-spacing: -0.01em; }
+  .ex-sub { font-size: 11.5px; color: #a6acb6; margin-top: 3px; }
+  .set-grid { display: grid; grid-template-columns: 34px minmax(64px, 1fr) minmax(64px, 1fr); gap: 8px; align-items: center; width: 100%; }
+  .set-grid-head {
+    font-size: 9.5px; text-transform: uppercase; letter-spacing: 0.07em;
+    color: var(--ink-4); font-weight: 600;
+    padding: 8px 0 4px; border-top: 1px solid #f0f2f5;
+  }
+  .set-line { padding: 3px 0; border-top: 1px solid #f2f4f7; }
+  .set-check {
+    width: 28px; height: 28px; border-radius: 7px;
+    border: 1px solid #dfe3e9; background: #fff;
+    font-size: 11.5px; font-weight: 600;
+    color: var(--ink-4); font-variant-numeric: tabular-nums;
+  }
+  .set-check:hover { border-color: #b7c2d0; color: var(--ink-2); }
+  .set-check.done { background: var(--good-soft); border-color: var(--good-line); color: var(--good); }
+  .train-input {
+    height: 34px; width: 100%;
+    border: 1px solid #e0e4ea; border-radius: 7px;
+    background: #fff; padding: 4px 10px;
+    font-size: 13.5px; font-variant-numeric: tabular-nums;
+  }
+  .train-input:focus { border-color: #aab8f5; outline: none; box-shadow: 0 0 0 3px #eef1fd; }
+  .set-line.done .train-input { background: #f6fbf8; border-color: #d9ecdf; }
+  .ex-note {
+    width: 100%;
+    border: 0; border-bottom: 1px solid var(--line-soft);
+    background: transparent;
+    padding: 9px 2px 7px;
+    font-size: 12px; margin-top: 8px;
+  }
+  .ex-note::placeholder { color: #a8aeb8; }
+  .ex-note:focus { outline: none; border-bottom-color: #9db1f5; }
+
+  .note-card {
+    background: #fff; border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 14px 16px; margin-top: 14px;
+  }
+  .note-label {
+    display: block; margin-bottom: 6px;
+    font-size: 9.5px; text-transform: uppercase; letter-spacing: 0.08em;
+    color: var(--ink-4); font-weight: 600;
+  }
+  .note-area {
+    width: 100%; min-height: 64px; resize: vertical;
+    border: 1px solid var(--line); border-radius: 8px;
+    padding: 9px 10px;
+    font-size: 12.5px; background: #fbfbfc;
+  }
+  .note-area:focus { background: #fff; border-color: #aab8f5; outline: none; box-shadow: 0 0 0 3px #eef1fd; }
+
+  .toast {
+    position: fixed; left: 50%; bottom: 28px;
+    transform: translate(-50%, 8px);
+    background: #1b1e24; color: #fff;
+    font-size: 12.5px; padding: 9px 14px;
+    border-radius: 8px;
+    opacity: 0; pointer-events: none;
+    transition: opacity 0.16s ease, transform 0.16s ease;
+    z-index: 100;
+    box-shadow: 0 8px 24px rgba(16, 24, 40, 0.18);
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  .role-switch { display: inline-flex; border: 1px solid #dfe2e8; border-radius: 999px; background: #fff; padding: 2px; }
+  .role-switch button { border: 0; background: none; padding: 4px 12px; border-radius: 999px; font-size: 11.5px; color: #505866; }
+  .role-switch button.on { background: var(--ink); color: #fff; }
+  .chip { display: inline-block; font-size: 10.5px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--line); background: #fff; color: var(--ink-3); }
+  .chip.ok { background: var(--good-soft); border-color: var(--good-line); color: var(--good); }
+  .banner { display: flex; align-items: center; gap: 10px; background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; margin-bottom: 14px; font-size: 12.5px; color: var(--ink-2); }
+  .banner .btn { margin-left: auto; }
+  .prog-rule { background: var(--accent-soft); border: 1px solid #d9e0fa; border-radius: 10px; padding: 12px 14px; margin-bottom: 14px; display: flex; gap: 14px; align-items: center; flex-wrap: wrap; font-size: 12.5px; }
+  .prog-rule label { display: flex; align-items: center; gap: 6px; color: var(--ink-2); }
+  .prog-rule .num-input { width: 62px; }
+  .ovr { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 8px; font-size: 11.5px; color: var(--ink-3); border-top: 1px solid #f0f2f5; padding-top: 8px; }
+  .ovr .num-input { width: 56px; height: 26px; }
+  .ovr.on { color: var(--ink-2); }
+  .badge-ovr { color: #8a5a00; background: #fff6e0; border: 1px solid #f0dca8; border-radius: 999px; padding: 1px 8px; font-size: 10.5px; }
+  .iv-card { border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; margin-bottom: 10px; background: #fff; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+  .iv-card .tag { font-size: 10px; text-transform: uppercase; letter-spacing: .07em; color: var(--ink-4); font-weight: 600; }
+  .iv-card .num-input { width: 64px; }
+  .iv-list { flex-basis: 100%; display: flex; flex-direction: column; gap: 8px; border-top: 1px solid var(--line); padding-top: 10px; }
+  .iv-ex { display: flex; flex-direction: column; gap: 8px; border: 1px solid var(--line); border-radius: 10px; padding: 10px; }
+  .iv-nums { display: flex; gap: 12px; flex-wrap: wrap; }
+  .iv-sums { display: flex; flex-direction: column; gap: 6px; margin: 10px 0; }
+  .iv-sum { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-size: 13px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; }
+  .iv-sum.on { border-color: var(--accent); background: var(--accent-soft); }
+  .iv-sum span { color: var(--ink-3); }
+  .iv-row { display: flex; align-items: center; gap: 10px; }
+  .iv-row .ex-name-input { flex: 1; min-width: 0; }
+  .iv-card label { font-size: 11.5px; color: var(--ink-3); display: flex; flex-direction: column; gap: 3px; }
+  .is-readonly .num-input, .is-readonly .ex-name-input { pointer-events: none; background: transparent; border-color: transparent; }
+  /* train */
+  .flow { display: grid; grid-template-columns: 240px minmax(0,1fr); gap: 16px; align-items: start; }
+  .steps { padding: 10px; }
+  .step { display: flex; align-items: center; gap: 10px; width: 100%; background: none; border: 0; text-align: left; padding: 9px 8px; border-radius: 8px; font-size: 12.5px; color: var(--ink-2); }
+  .step:hover { background: #f6f7f9; }
+  .step.cur { background: var(--accent-soft); color: var(--accent-ink); font-weight: 600; }
+  .step .n { width: 22px; height: 22px; border-radius: 50%; border: 1px solid #d5dae2; display: grid; place-items: center; font-size: 10.5px; flex: 0 0 auto; }
+  .step.done .n { background: var(--good-soft); border-color: var(--good-line); color: var(--good); }
+  .step .s { margin-left: auto; font-size: 10.5px; color: var(--ink-4); font-variant-numeric: tabular-nums; }
+  .focus { padding: 22px; }
+  .focus h2 { margin: 0; font-size: 22px; letter-spacing: -.02em; }
+  .focus .tgt { color: var(--ink-3); font-size: 12.5px; margin-top: 4px; }
+  .suggest { display: inline-flex; gap: 8px; align-items: center; margin-top: 12px; padding: 6px 12px; background: var(--accent-soft); border-radius: 8px; font-size: 12.5px; color: var(--accent-ink); }
+  .suggest button { border: 0; background: none; color: var(--accent-ink); text-decoration: underline; font-size: 12px; padding: 0; }
+  .big-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 18px 0 12px; }
+  .stepper { border: 1px solid var(--line); border-radius: 12px; padding: 10px; text-align: center; background: #fbfbfc; }
+  .stepper .lbl { font-size: 10px; text-transform: uppercase; letter-spacing: .08em; color: var(--ink-4); font-weight: 600; }
+  .stepper .val { font-size: 34px; font-weight: 650; font-variant-numeric: tabular-nums; margin: 4px 0; }
+  .stepper .pm { display: flex; gap: 8px; justify-content: center; }
+  .stepper .pm button { flex: 1; height: 44px; border-radius: 10px; border: 1px solid #dfe2e8; background: #fff; font-size: 20px; }
+  .stepper .pm button:hover { background: #f4f5f7; }
+  .rpe { display: flex; gap: 6px; align-items: center; margin-bottom: 14px; font-size: 11.5px; color: var(--ink-3); }
+  .rpe button { width: 40px; height: 36px; border-radius: 8px; border: 1px solid #dfe2e8; background: #fff; }
+  .rpe button.on { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .log-big { width: 100%; height: 56px; font-size: 16px; border-radius: 12px; border: 0; background: var(--ink); color: #fff; font-weight: 600; }
+  .log-big:hover { background: #2a2d35; }
+  .logged { margin-top: 16px; display: flex; flex-wrap: wrap; gap: 8px; }
+  .logged .chip { font-size: 11.5px; padding: 4px 10px; font-variant-numeric: tabular-nums; }
+  .rest { margin-top: 14px; border: 1px solid #d9e0fa; background: var(--accent-soft); border-radius: 12px; padding: 12px 16px; display: flex; align-items: center; gap: 14px; }
+  .rest .t { font-size: 28px; font-weight: 650; font-variant-numeric: tabular-nums; color: var(--accent-ink); }
+  .rest .l { font-size: 11.5px; color: var(--ink-3); }
+  .rest .btn { margin-left: auto; }
+  .phase { text-align: center; margin: 18px 0; padding: 20px; border-radius: 14px; border: 1px solid var(--line); background: #fbfbfc; }
+  .phase.work { background: var(--good-soft); border-color: var(--good-line); }
+  .phase.rest { background: #fff6e0; border-color: #f0dca8; display: block; }
+  .phase .p { font-size: 12px; text-transform: uppercase; letter-spacing: .1em; color: var(--ink-3); }
+  .phase .t { font-size: 56px; font-weight: 650; font-variant-numeric: tabular-nums; line-height: 1.1; }
+  .dots { display: flex; gap: 6px; justify-content: center; margin-top: 10px; }
+  .dots i { width: 14px; height: 14px; border-radius: 50%; border: 1px solid #cfd4dc; background: #fff; }
+  .dots i.d { background: var(--good); border-color: var(--good); }
+  .dots i.c { border-color: var(--ink); }
+  .autosave { font-size: 11px; color: var(--ink-4); }
+  /* log / progress / transfer */
+  .stack { display: flex; flex-direction: column; gap: 14px; }
+  .log-card { padding: 16px 18px; }
+  .log-top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+  .log-title { font-weight: 650; font-size: 14.5px; }
+  .log-sets { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 12px; }
+  .log-sets th { text-align: left; font-size: 9.5px; text-transform: uppercase; letter-spacing: .07em; color: var(--ink-4); padding: 4px 0; }
+  .log-sets td { padding: 5px 0; border-top: 1px solid #f0f2f5; font-variant-numeric: tabular-nums; }
+  .log-note { font-size: 12px; color: var(--ink-2); background: #fafbfc; border-left: 3px solid var(--line); padding: 6px 10px; margin-top: 8px; border-radius: 0 6px 6px 0; }
+  .thread { margin-top: 12px; border-top: 1px solid var(--line-soft); padding-top: 10px; display: flex; flex-direction: column; gap: 8px; }
+  .cmt { font-size: 12.5px; background: var(--accent-soft); border-radius: 8px; padding: 7px 10px; }
+  .cmt b { font-size: 10.5px; text-transform: uppercase; letter-spacing: .06em; color: var(--accent-ink); display: block; margin-bottom: 2px; }
+  .cmt-form { display: flex; gap: 8px; }
+  .cmt-form input { flex: 1; height: 34px; border: 1px solid var(--line); border-radius: 8px; padding: 4px 10px; }
+  .chart-wrap { padding: 18px; }
+  .chart-tabs { display: flex; gap: 6px; margin-bottom: 12px; flex-wrap: wrap; }
+  .chart-tabs button { border: 1px solid #dfe2e8; background: #fff; border-radius: 999px; padding: 4px 12px; font-size: 12px; }
+  .chart-tabs button.on { background: var(--ink); color: #fff; border-color: var(--ink); }
+  svg.chart { width: 100%; height: auto; max-height: 300px; }
+  .xfer { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .xfer .panel { padding: 18px; }
+  .xfer h3 { margin: 0 0 4px; font-size: 14.5px; }
+  .xfer p { margin: 0 0 12px; color: var(--ink-3); font-size: 12.5px; }
+  .file { display: flex; align-items: center; gap: 10px; border: 1px dashed #c7cdd6; border-radius: 10px; padding: 10px 12px; background: #fafbfc; font-size: 12.5px; margin-bottom: 12px; }
+  .file .ico { width: 28px; height: 34px; border: 1px solid #cfd4dc; border-radius: 4px; background: #fff; font-size: 8px; display: grid; place-items: end center; padding-bottom: 3px; color: var(--ink-3); }
+  .file small { color: var(--ink-4); display: block; }
+  .flowline { display: flex; align-items: center; gap: 10px; justify-content: center; flex-wrap: wrap; margin-bottom: 16px; font-size: 12px; color: var(--ink-2); }
+  .flowline .box { border: 1px solid var(--line); background: #fff; border-radius: 8px; padding: 6px 12px; }
+  .flowline .arr { color: var(--ink-4); }
+  .empty { color: var(--ink-4); font-size: 12.5px; padding: 6px 0; }
+  .toast { }
+
+  /* ================= v3: phone-first web app ================= */
+  html { -webkit-text-size-adjust: 100%; }
+  body { font-size: 16px; -webkit-tap-highlight-color: transparent; }
+  .app { display: block; max-width: 560px; margin: 0 auto; min-height: 100vh; min-height: 100dvh; background: var(--bg); box-shadow: 0 0 0 1px #e6e8ec; }
+  .main { display: block; }
+  /* rail becomes the bottom tab bar */
+  .rail { position: fixed; left: 50%; transform: translateX(-50%); bottom: 0; top: auto; width: 100%; max-width: 560px; height: auto; flex: none;
+    padding: 0 0 env(safe-area-inset-bottom); border-right: 0; border-top: 1px solid #dfe2e8; z-index: 40; background: #fff; flex-direction: row; }
+  .brand, .rail-foot { display: none; }
+  .nav { flex-direction: row; gap: 0; width: 100%; }
+  .nav-item { flex: 1 1 0; min-width: 0; flex-direction: column; justify-content: center; gap: 2px; min-height: 60px; padding: 6px 2px; border-radius: 0; text-align: center; font-size: 11.5px; }
+  .nav-item::before { content: "\25CF"; font-size: 15px; line-height: 1; color: #b4bac4; }
+  .nav-item[data-view="program"]::before { content: "\2630"; }
+  .nav-item[data-view="train"]::before { content: "\25B6"; }
+  .nav-item[data-view="log"]::before { content: "\2261"; }
+  .nav-item[data-view="progress"]::before { content: "\2197"; }
+  .nav-item[data-view="transfer"]::before { content: "\21C5"; }
+  .nav-item.active { background: none; box-shadow: inset 0 2px 0 var(--accent); }
+  .nav-item.active::before { color: var(--accent); }
+  /* top bar */
+  .topbar { padding: 8px 14px; height: auto; min-height: 52px; flex-wrap: wrap; gap: 6px 10px; }
+  .crumb { font-size: 12px; flex-wrap: wrap; }
+  .crumb span:nth-child(-n+3) { display: none; }
+  .crumb::before { content: "Strength Log"; font-weight: 650; color: var(--ink); font-size: 15px; margin-right: 8px; }
+  .top-right { gap: 8px; }
+  .local-pill { padding: 6px 10px; }
+  .role-switch button { min-height: 40px; padding: 0 14px; font-size: 14px; }
+  .content { padding: 16px 14px calc(88px + env(safe-area-inset-bottom)); max-width: none; }
+  .page-head { flex-direction: column; align-items: stretch; gap: 10px; margin-bottom: 16px; }
+  .head-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  h1 { font-size: 23px; }
+  .sub { font-size: 13px; }
+  .eyebrow { font-size: 11px; }
+  /* single column everywhere */
+  .program-grid, .flow, .xfer, .train-card { grid-template-columns: minmax(0,1fr); }
+  .train-head, .train-sets { grid-column: 1; grid-row: auto; }
+  .editor-head { flex-direction: column; }
+  /* touch targets */
+  .btn { min-height: 48px; padding: 0 16px; font-size: 15px; border-radius: 10px; }
+  .btn.small { min-height: 44px; font-size: 14px; padding: 0 14px; border-radius: 9px; }
+  input, textarea, select { font-size: 16px; }
+  .num-input, .ex-name-input { min-height: 44px; font-size: 16px; }
+  .set-table { max-width: none; }
+  .set-table th:nth-child(2), .set-table td:nth-child(2), .set-table th:nth-child(3), .set-table td:nth-child(3) { width: 30%; }
+  .set-table input { min-height: 44px; }
+  .week-row, .day-row, .step { min-height: 48px; font-size: 15px; }
+  .step { padding: 10px 8px; }
+  .chip { font-size: 12px; }
+  .panel-head { font-size: 11.5px; }
+  .focus h2 { font-size: 24px; }
+  .stepper .val { font-size: 40px; }
+  .stepper .pm button { height: 56px; font-size: 24px; }
+  .rpe { flex-wrap: wrap; gap: 6px; font-size: 13px; }
+  .rpe button { width: 44px; height: 48px; font-size: 15px; }
+  .toast { bottom: calc(80px + env(safe-area-inset-bottom)); }
+  .assumed-region { padding: 10px; }
+  .chart-tabs button { min-height: 44px; padding: 0 14px; font-size: 14px; }
+  .chart-wrap { padding: 12px; }
+  table { max-width: 100%; }
+  .content { overflow-x: hidden; }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="rail">
+    <div class="brand"><div class="brand-mark">S</div><div class="brand-name">Strength Log</div></div>
+    <nav class="nav" id="nav"></nav>
+    <div class="rail-foot">
+      <div>Local data · no account</div>
+      <div class="rail-foot-sub">Files move programs and logs</div>
+    </div>
+  </aside>
+  <main class="main">
+    <header class="topbar">
+      <div class="crumb"><span>Programs</span><span class="sep">/</span><strong>Base Strength</strong><span class="sep">/</span><span>Block 1 · 30 Nov to 27 Dec</span></div>
+      <div class="top-right">
+        <span class="local-pill"><span class="dot"></span>Local · this phone</span>
+        <div class="role-switch" id="roles" role="group" aria-label="Role">
+          <button data-role="athlete" class="on">Athlete</button>
+          <button data-role="coach">Coach</button>
+        </div>
+      </div>
+    </header>
+    <div class="content" id="content"></div>
+  </main>
+</div>
+<div class="toast" id="toast" role="status"></div>
+<script>
+(function () {
+  var def = { min: 5, max: 8, inc: 2.5 };
+  var baseDays = [
+    { focus: "Squat", ex: [
+      { name: "Back squat", sets: [[5,100],[5,100],[5,100],[5,100]], last: { load: 100, reps: [8,8,8,8] }, ovr: null, note: "" },
+      { name: "Romanian deadlift", sets: [[8,80],[8,80],[8,80]], last: { load: 77.5, reps: [8,8,7] }, ovr: null, note: "" } ] },
+    { focus: "Bench and press", ex: [
+      { name: "Bench press", sets: [[5,80],[5,80],[5,80]], last: { load: 80, reps: [8,7,6] }, ovr: null, note: "" },
+      { name: "Overhead press", sets: [[6,40],[6,40],[6,40]], last: { load: 40, reps: [8,8,8] }, ovr: null, note: "" },
+      { name: "Barbell row", sets: [[8,65],[8,65],[8,65]], last: { load: 65, reps: [8,8,8] }, ovr: null, note: "" } ] },
+    { focus: "Row intervals", ex: [], iv: { name: "Row intervals", items: [{ name: "Rowing machine", work: 40, rest: 20, rounds: 8 }, { name: "Ski erg", work: 30, rest: 30, rounds: 6 }] } }
+  ];
+  var starts = ["30 Nov","7 Dec","14 Dec","21 Dec"];
+  var weeks = [1,2,3,4].map(function (n) {
+    var ds = JSON.parse(JSON.stringify(baseDays));
+    if (n === 4) ds = [ds[0], ds[2]];
+    return { n: n, start: starts[n-1], deload: n === 4, days: ds };
+  });
+  function renum(wk) { wk.days.forEach(function (d, i) { d.name = "Day " + (i + 1); }); }
+  weeks.forEach(renum);
+  var sessions = [
+    { id: 1, title: "Week 1 · Day 1 — Squat", date: "Mon 30 Nov", exported: true,
+      sets: [["Back squat","1",8,100,7],["Back squat","2",8,100,8],["Back squat","3",8,100,8],["Back squat","4",8,100,9],["Romanian deadlift","1",8,77.5,7]],
+      note: "Squat felt heavy by set 4. Left knee a little tight.", comments: [{ who: "Coach", text: "Good. Keep the RPE at 8 or below on Monday and add 2.5 kg only if all four sets hit 8." }] },
+    { id: 2, title: "Week 1 · Day 2 — Bench", date: "Wed 2 Dec", exported: true,
+      sets: [["Bench press","1",8,80,7],["Bench press","2",7,80,8],["Bench press","3",6,80,9],["Barbell row","1",8,65,7]],
+      note: "Bench stalled on set 3.", comments: [] }
+  ];
+  var prog = {
+    "Back squat": [92.5,97.5,100,null], "Bench press": [77.5,80,80,null], "Deadlift": [120,125,127.5,null], "Overhead press": [37.5,40,40,null]
+  };
+  var S = { view: "program", role: "athlete", week: 2, day: 0, open: { 2: true }, chart: "Back squat", progVer: 3, logsImported: 2, tr: null, tick: null };
+
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;" }[c]; }); }
+  function eff(ex) { return ex.ovr || def; }
+  function fmt(l) { return (Math.round(l * 100) / 100) + " kg"; }
+  function day() { var ds = weeks[S.week - 1].days; if (S.day >= ds.length) S.day = ds.length - 1; return ds[S.day]; }
+  var toastT;
+  function toast(m) { var el = document.getElementById("toast"); el.textContent = m; el.classList.add("show"); clearTimeout(toastT); toastT = setTimeout(function () { el.classList.remove("show"); }, 2400); }
+  function suggest(ex) {
+    var r = eff(ex), hit = ex.last.reps.every(function (x) { return x >= r.max; });
+    return hit ? { load: ex.last.load + r.inc, why: "last time " + fmt(ex.last.load) + " × " + ex.last.reps.join(", ") + ": every set hit " + r.max, up: true }
+               : { load: ex.last.load, why: "last time " + fmt(ex.last.load) + " × " + ex.last.reps.join(", ") + ": not every set reached " + r.max + ", repeat the load", up: false };
+  }
+
+  /* ---------- nav ---------- */
+  var NAV = [["program","Program"],["train","Train"],["log","Log"],["progress","Progress"],["transfer","Transfer"]];
+  function renderNav() {
+    document.getElementById("nav").innerHTML = NAV.filter(function (n) { return !(n[0] === "train" && S.role === "coach"); }).map(function (n) {
+      return '<button class="nav-item' + (S.view === n[0] ? " active" : "") + '" data-view="' + n[0] + '">' + n[1] + "</button>";
+    }).join("");
+    document.querySelectorAll("#roles button").forEach(function (b) { b.classList.toggle("on", b.dataset.role === S.role); });
+  }
+
+  /* ---------- program (q2, q4, q7a, q8) ---------- */
+  function dayActs(wk) {
+    var p = S.pick && S.pick.wk === wk.n ? S.pick : null, h = '<div class="dayacts"><div class="row"><button class="btn small" data-pick="' + wk.n + ':add">+ Add day</button><button class="btn small" data-pick="' + wk.n + ':rm">Remove day</button></div>';
+    if (p && p.mode === "add") h += '<div class="pick"><span>Add which kind of day to Week ' + wk.n + '?</span><button class="btn small" data-addday="' + wk.n + ':ex">Strength day</button><button class="btn small" data-addday="' + wk.n + ':iv">Interval day</button><button class="btn small" data-pick="x">Cancel</button></div>';
+    if (p && p.mode === "rm" && p.target == null) h += '<div class="pick"><span>Remove which day from Week ' + wk.n + '?</span>' + wk.days.map(function (dd, i) { return '<button class="btn small" data-rmpick="' + wk.n + ':' + i + '">' + dd.name + ' · ' + esc(dd.focus) + '</button>'; }).join("") + '<button class="btn small" data-pick="x">Cancel</button></div>';
+    if (p && p.mode === "rm" && p.target != null) h += '<div class="pick"><span>Remove ' + wk.days[p.target].name + ' (' + esc(wk.days[p.target].focus) + ') from Week ' + wk.n + '? Its exercises go with it.</span><button class="btn small danger" data-rmconfirm="1">Yes, remove day</button><button class="btn small" data-pick="x">Cancel</button></div>';
+    return h + '</div>';
+  }
+
+  function programView() {
+    var coach = S.role === "coach", d = day(), w = weeks[S.week - 1];
+    var tree = weeks.map(function (wk) {
+      var open = S.open[wk.n];
+      return '<button class="week-row' + (open ? " open" : "") + '" data-wk="' + wk.n + '"><span class="chev"></span><span class="wk">Week ' + wk.n + '</span><span class="wk-meta">' + wk.start + (wk.deload ? " · deload" : "") + "</span></button>" +
+        (open ? '<div class="day-list">' + wk.days.map(function (dd, i) {
+          return '<button class="day-row' + (S.week === wk.n && S.day === i ? " selected" : "") + '" data-w="' + wk.n + '" data-d="' + i + '"><span class="dnum">' + dd.name + '</span><span class="dfocus">' + dd.focus + "</span></button>";
+        }).join("") +
+          (coach ? dayActs(wk) : '<div class="daycount"><span>Days this week</span><b>' + wk.days.length + '</b></div>') + "</div>" : "");
+    }).join("");
+    var exs = d.ex.map(function (ex, ei) {
+      var r = eff(ex);
+      return '<div class="ex-card"><div class="ex-top"><input class="ex-name-input" value="' + esc(ex.name) + '" aria-label="Exercise name">' +
+        (ex.ovr ? '<span class="badge-ovr">override</span>' : "") +
+        '<span class="ex-meta">' + ex.sets.length + " × " + ex.sets[0][0] + " · " + fmt(ex.sets[0][1]) + "</span>" + (coach ? '<button class="x-btn" data-rmex="' + ei + '" aria-label="Remove exercise">✕</button>' : "") + "</div>" +
+        '<table class="set-table"><thead><tr><th>Set</th><th>Reps</th><th>Load kg</th><th></th></tr></thead><tbody>' +
+        ex.sets.map(function (s, si) { return '<tr><td><span class="set-num">' + (si + 1) + '</span></td><td><input class="num-input" type="number" value="' + s[0] + '" data-e="' + ei + '" data-s="' + si + '" data-f="0"></td><td><input class="num-input" type="number" step="0.5" value="' + s[1] + '" data-e="' + ei + '" data-s="' + si + '" data-f="1"></td><td></td></tr>'; }).join("") +
+        "</tbody></table>" + (coach ? '<button class="add-set" data-addset="' + ei + '">+ Add set</button>' : "") +
+        '<div class="ovr' + (ex.ovr ? " on" : "") + '">' +
+          (coach ? '<label><input type="checkbox" data-ovr="' + ei + '"' + (ex.ovr ? " checked" : "") + '> Override the global default for this exercise</label>' : "") +
+          (ex.ovr ? 'Reps <input class="num-input" type="number" value="' + r.min + '" data-ov="' + ei + '" data-k="min"> to <input class="num-input" type="number" value="' + r.max + '" data-ov="' + ei + '" data-k="max"> · add <input class="num-input" type="number" step="0.25" value="' + r.inc + '" data-ov="' + ei + '" data-k="inc"> kg' :
+            "Uses default: " + def.min + " to " + def.max + " reps, +" + def.inc + " kg") +
+        "</div></div>";
+    }).join("");
+    var iv = d.iv ? '<div class="iv-card"><div><div class="tag">Conditioning · interval block</div><div style="font-weight:600;margin-top:2px">' + esc(d.iv.name) + "</div></div>" +
+      '<span class="ex-meta">logged as one block, not set rows</span>' +
+      '<div class="iv-list"><div class="tag">Exercises in this block · each has its own work, rest and rounds</div>' +
+      d.iv.items.map(function (it, ii) { return '<div class="iv-ex"><div class="iv-row"><span class="set-num">' + (ii + 1) + '</span><input class="ex-name-input" value="' + esc(it.name) + '" data-ivname="' + ii + '" aria-label="Interval exercise name"' + (coach ? "" : " readonly") + '>' + (coach ? '<button class="x-btn" data-rmivex="' + ii + '" aria-label="Remove exercise">✕</button>' : "") + "</div>" +
+        '<div class="iv-nums">' + ["work:Work (s)","rest:Rest (s)","rounds:Rounds"].map(function (f) { var k = f.split(":")[0]; return '<label>' + f.split(":")[1] + '<input class="num-input" type="number" inputmode="numeric" value="' + it[k] + '" data-ivf="' + ii + ':' + k + '"' + (coach ? "" : " readonly") + '></label>'; }).join("") + "</div></div>"; }).join("") +
+      (coach ? '<button class="add-ex" data-addivex>+ Add exercise to block</button>' : "") + "</div></div>" : "";
+    return '<div class="page-head"><div><div class="eyebrow">Program</div><h1>Base Strength <span class="h1-muted">· Block 1</span></h1><div class="sub">4 weeks · 30 Nov to 27 Dec · week 4 is a deload · then roll into the next block</div></div>' +
+      '<div class="head-actions">' + (coach ? '<button class="btn" data-go="transfer">Export program file…</button>' : '<span class="chip ok">Program v' + S.progVer + " from coach file</span>") + "</div></div>" +
+      (coach ? "" : '<div class="banner">Read only here. The coach writes the program and sends it as a file. <button class="btn small" data-go="transfer">Import newer file</button></div>') +
+      '<div class="prog-rule"><strong>Progression default</strong>' +
+        '<label>Rep range <input class="num-input" type="number" value="' + def.min + '" data-def="min"' + (coach ? "" : " disabled") + '> to <input class="num-input" type="number" value="' + def.max + '" data-def="max"' + (coach ? "" : " disabled") + '></label>' +
+        '<label>Add <input class="num-input" type="number" step="0.25" value="' + def.inc + '" data-def="inc"' + (coach ? "" : " disabled") + '> kg when every set hits the top</label>' +
+        '<span class="ex-meta" style="margin-left:auto">Every exercise inherits this unless overridden</span></div>' +
+      '<div class="program-grid"><div class="panel tree-panel"><div class="panel-head"><span>Weeks</span><span class="count">4 weeks · days set per week</span></div>' + tree + "</div>" +
+      '<div class="panel editor' + (coach ? "" : " is-readonly") + '"><div class="editor-head"><div><div class="editor-title">Week ' + w.n + ' · ' + d.name + ' <span class="muted">— ' + esc(d.focus) + "</span></div>" +
+      '<div class="editor-meta">' + (d.iv ? "Interval day · " : d.ex.length + " exercises · ") + 'day ' + (S.day + 1) + ' of ' + w.days.length + ' · week starts ' + w.start + "</div></div>" +
+      '<div class="head-actions">' + (coach ? '<button class="btn small" data-tpl>Save day as template</button>' : '<button class="btn small primary" data-go="train">Train this day</button>') + "</div></div>" +
+      (coach ? '<div class="placebar"><label>Day label <input class="txt-input" value="' + esc(d.focus) + '" data-focus aria-label="Day label"></label><span class="pb-btns"><button class="btn small" data-mv="-1"' + (S.day === 0 ? " disabled" : "") + '>Move earlier</button><button class="btn small" data-mv="1"' + (S.day === w.days.length - 1 ? " disabled" : "") + '>Move later</button><button class="btn small" data-rmday>Remove day</button></span></div>' : "") +
+      exs + iv + (coach && !d.iv ? '<button class="add-ex" data-addex>+ Add exercise</button>' : "") + "</div></div>";
+  }
+
+  /* ---------- train (q9, q5, q3, q11) ---------- */
+  function newTr() {
+    var d = day(), items = d.ex.map(function (ex) { return { t: "ex", ex: ex }; });
+    if (d.iv) items.push({ t: "iv", iv: d.iv });
+    var tr = { items: items, cur: 0, logged: items.map(function () { return []; }), rest: null, sess: null, done: false, ivs: { phase: "idle", t: 0, ex: 0, round: 0 }, notes: {} };
+    startDraft(tr); return tr;
+  }
+  function startDraft(tr) {
+    var it = tr.items[tr.cur]; if (!it || it.t !== "ex") { tr.draft = null; return; }
+    var n = tr.logged[tr.cur].length, s = suggest(it.ex), plan = it.ex.sets[Math.min(n, it.ex.sets.length - 1)];
+    tr.draft = { reps: eff(it.ex).max, load: s.load, rpe: 8 };
+  }
+  function trainView() {
+    var tr = S.tr, d = day();
+    var steps = tr.items.map(function (it, i) {
+      var name = it.t === "ex" ? it.ex.name : it.iv.name, tot = it.t === "ex" ? it.ex.sets.length : it.iv.items.reduce(function (a, x) { return a + x.rounds; }, 0), n = tr.logged[i].length;
+      var done = n >= tot;
+      return '<button class="step' + (i === tr.cur ? " cur" : "") + (done ? " done" : "") + '" data-step="' + i + '"><span class="n">' + (done ? "✓" : i + 1) + "</span>" + esc(name) + '<span class="s">' + n + "/" + tot + "</span></button>";
+    }).join("");
+    var main;
+    if (tr.done) main = '<div class="focus"><h2>Session saved</h2><div class="tgt">Stored on this phone. Send the log to your coach as a file.</div><div class="logged" style="margin-top:14px"><span class="chip ok">Autosaved</span></div><div style="margin-top:16px;display:flex;gap:8px"><button class="btn primary" data-go="transfer">Export log file…</button><button class="btn" data-go="log">View in Log</button></div></div>';
+    else main = tr.items[tr.cur].t === "ex" ? exFocus(tr) : ivFocus(tr);
+    return '<div class="page-head"><div><div class="eyebrow">Session</div><h1>Week ' + S.week + " · " + d.name + ' <span class="h1-muted">— ' + d.focus + '</span></h1><div class="sub">Sat 5 Dec · started 07:12 · one exercise at a time</div></div><span class="autosave">Autosaved · survives a locked phone or a closed tab</span></div>' +
+      '<div class="flow"><div class="panel steps"><div class="panel-head"><span>This session</span></div>' + steps + "</div>" + main + "</div>";
+  }
+  function exFocus(tr) {
+    var it = tr.items[tr.cur], ex = it.ex, n = tr.logged[tr.cur].length, r = eff(ex), s = suggest(ex), dr = tr.draft, total = ex.sets.length;
+    var all = n >= total;
+    var rest = tr.rest !== null ? '<div class="rest"><div><div class="t" id="rest-t">' + clock(tr.rest) + '</div><div class="l">Rest · starts by itself after each set</div></div><button class="btn small" data-rest="15">+15 s</button><button class="btn small" data-rest="skip" style="margin-left:0">Skip</button></div>' : "";
+    var next = tr.cur < tr.items.length - 1;
+    return '<div class="panel focus"><div class="ex-meta" style="text-align:left">Exercise ' + (tr.cur + 1) + " of " + tr.items.length + "</div><h2>" + esc(ex.name) + '</h2>' +
+      '<div class="tgt">' + (all ? "All " + total + " sets logged" : "Set " + (n + 1) + " of " + total) + " · target " + r.min + " to " + r.max + " reps" + (ex.ovr ? " (exercise override)" : " (global default)") + "</div>" +
+      '<div class="suggest">Suggested ' + fmt(s.load) + ' · ' + esc(s.why) + (dr && dr.load !== s.load ? ' <button data-act="usesug">use</button>' : "") + "</div>" +
+      (all ? "" : '<div class="big-row"><div class="stepper"><div class="lbl">Reps</div><div class="val">' + dr.reps + '</div><div class="pm"><button data-adj="reps:-1" aria-label="Fewer reps">−</button><button data-adj="reps:1" aria-label="More reps">+</button></div></div>' +
+        '<div class="stepper"><div class="lbl">Load kg</div><div class="val">' + dr.load + '</div><div class="pm"><button data-adj="load:-2.5" aria-label="Lighter">−</button><button data-adj="load:2.5" aria-label="Heavier">+</button></div></div></div>' +
+        '<div class="rpe">RPE ' + [6,7,8,9,10].map(function (v) { return '<button data-rpe="' + v + '" class="' + (dr.rpe === v ? "on" : "") + '">' + v + "</button>"; }).join("") + '</div><button class="log-big" data-act="logset">Log set ' + (n + 1) + "</button>") +
+      rest +
+      '<div class="logged">' + tr.logged[tr.cur].map(function (x, i) { return '<span class="chip ok">Set ' + (i + 1) + " · " + x.reps + " × " + fmt(x.load) + " · RPE " + x.rpe + "</span>"; }).join("") + "</div>" +
+      '<input class="ex-note" data-exnote value="' + esc(tr.notes[tr.cur] || "") + '" placeholder="Note this exercise: how it felt, niggles">' +
+      '<div style="margin-top:16px;display:flex;gap:8px;justify-content:flex-end">' + (next ? '<button class="btn' + (all ? " primary" : "") + '" data-act="next">Next exercise →</button>' : '<button class="btn primary" data-act="finish">Finish session</button>') + "</div></div>";
+  }
+  function clock(t) { return Math.floor(t / 60) + ":" + ("0" + (t % 60)).slice(-2); }
+  function ivFocus(tr) {
+    var iv = tr.items[tr.cur].iv, st = tr.ivs, n = tr.logged[tr.cur].length, cx = iv.items[Math.min(st.ex, iv.items.length - 1)];
+    var total = iv.items.reduce(function (a, x) { return a + x.rounds; }, 0);
+    var label = st.phase === "idle" ? "Ready" : st.phase === "work" ? "Work" : st.phase === "rest" ? "Rest" : "Done";
+    var dots = ""; for (var i = 0; i < cx.rounds; i++) dots += '<i class="' + (st.phase === "idle" ? "" : (i < st.round ? "d" : (i === st.round && st.phase !== "done" ? "c" : (st.phase === "done" ? "d" : "")))) + '"></i>';
+    var list = iv.items.map(function (x, i) { return '<div class="iv-sum' + (st.phase !== "idle" && i === st.ex && st.phase !== "done" ? " on" : "") + '"><b>' + (i + 1) + '. ' + esc(x.name) + '</b><span>' + x.work + ' s work · ' + x.rest + ' s rest · ' + x.rounds + ' rounds</span></div>'; }).join("");
+    return '<div class="panel focus"><div class="ex-meta" style="text-align:left">Conditioning · interval block</div><h2>' + esc(iv.name) + '</h2><div class="tgt">Each exercise has its own work, rest and rounds.</div><div class="iv-sums">' + list + '</div>' +
+      '<div class="phase ' + (st.phase === "work" ? "work" : st.phase === "rest" ? "rest" : "") + '" id="phase"><div class="p">' + (st.phase === "idle" ? "Ready · " + esc(cx.name) : label + " · " + esc(cx.name) + (st.phase !== "done" ? " · round " + (st.round + 1) + " of " + cx.rounds : "")) + '</div><div class="t" id="phase-t">' + clock(st.phase === "idle" || st.phase === "done" ? cx.work : st.t) + '</div><div class="dots">' + dots + "</div></div>" +
+      '<div style="display:flex;gap:8px">' + (st.phase === "idle" ? '<button class="log-big" data-act="ivstart">Start block</button>' : st.phase === "done" ? '<button class="log-big" data-act="finish">Finish session</button>' : '<button class="btn" data-act="ivskip" style="flex:1;height:48px">Skip to next phase (demo)</button><button class="btn" data-act="ivend" style="height:48px">End block</button>') + "</div>" +
+      '<div class="logged"><span class="chip">' + n + " of " + total + " rounds logged as one block</span></div></div>";
+  }
+  function tick() {
+    var tr = S.tr; if (!tr || tr.done || S.view !== "train") return;
+    if (tr.rest !== null) { tr.rest--; if (tr.rest <= 0) { tr.rest = null; render(); } else { var e = document.getElementById("rest-t"); if (e) e.textContent = clock(tr.rest); } }
+    var it = tr.items[tr.cur], st = tr.ivs;
+    if (it && it.t === "iv" && (st.phase === "work" || st.phase === "rest")) { st.t--; if (st.t <= 0) ivAdvance(); else { var p = document.getElementById("phase-t"); if (p) p.textContent = clock(st.t); } }
+  }
+  function ivAdvance() {
+    var tr = S.tr, iv = tr.items[tr.cur].iv, st = tr.ivs, cx = iv.items[st.ex];
+    if (st.phase === "work") {
+      tr.logged[tr.cur].push({ ex: cx.name, work: cx.work, rest: cx.rest }); st.round++;
+      if (st.round >= cx.rounds) { if (st.ex >= iv.items.length - 1) st.phase = "done"; else { st.ex++; st.round = 0; st.phase = "work"; st.t = iv.items[st.ex].work; } }
+      else { st.phase = "rest"; st.t = cx.rest; }
+    }
+    else { st.phase = "work"; st.t = cx.work; }
+    render();
+  }
+
+  /* ---------- log (q3, q7b) ---------- */
+  function logView() {
+    var coach = S.role === "coach";
+    var list = sessions.filter(function (s) { return !coach || s.exported; });
+    var waiting = sessions.length - list.length;
+    return '<div class="page-head"><div><div class="eyebrow">' + (coach ? "Athlete log" : "My log") + '</div><h1>Logged sessions</h1><div class="sub">' + (coach ? "Read from the log file the athlete exported. Comments travel back in your next program file." : "Comments from your coach arrive with the program file.") + "</div></div>" +
+      '<div class="head-actions">' + (coach ? '<button class="btn" data-go="transfer">Import newer log file…</button>' : '<button class="btn" data-go="transfer">Export log file…</button>') + "</div></div>" +
+      (coach && waiting ? '<div class="banner">' + waiting + " session waiting in the athlete's next log file.</div>" : "") +
+      '<div class="stack">' + (list.length ? list.slice().reverse().map(function (s) {
+        return '<div class="panel log-card"><div class="log-top"><div><div class="log-title">' + esc(s.title) + '</div><div class="editor-meta">' + s.date + '</div></div>' + (s.exported ? '<span class="chip ok">in log file</span>' : '<span class="chip">not exported yet</span>') + "</div>" +
+          '<table class="log-sets"><thead><tr><th>Exercise</th><th>Set</th><th>Reps</th><th>Load</th><th>RPE</th></tr></thead><tbody>' + s.sets.map(function (r) { return "<tr><td>" + esc(r[0]) + "</td><td>" + r[1] + "</td><td>" + r[2] + "</td><td>" + fmt(r[3]) + "</td><td>" + r[4] + "</td></tr>"; }).join("") + "</tbody></table>" +
+          (s.iv ? '<div class="log-note">Interval block · ' + esc(s.iv) + "</div>" : "") +
+          (s.note ? '<div class="log-note">' + esc(s.note) + "</div>" : "") +
+          '<div class="thread">' + s.comments.map(function (c) { return '<div class="cmt"><b>' + c.who + "</b>" + esc(c.text) + "</div>"; }).join("") +
+          (coach ? '<div class="cmt-form"><input data-cin="' + s.id + '" placeholder="Comment on this session"><button class="btn small primary" data-cpost="' + s.id + '">Comment</button></div>' : (s.comments.length ? "" : '<div class="empty">No coach comments yet.</div>')) + "</div></div>";
+      }).join("") : '<div class="empty">No sessions in a log file yet.</div>') + "</div>";
+  }
+
+  /* ---------- progress (q7c) ---------- */
+  function progressView() {
+    var names = Object.keys(prog), data = prog[S.chart], W = 640, H = 260, L = 44, B = 30, T = 16;
+    var vals = data.filter(function (v) { return v !== null; }), lo = Math.floor(Math.min.apply(null, vals) / 5) * 5 - 5, hi = Math.ceil(Math.max.apply(null, vals) / 5) * 5 + 5;
+    function x(i) { return L + i * ((W - L - 20) / 3); } function y(v) { return T + (hi - v) / (hi - lo) * (H - T - B); }
+    var svg = '<svg class="chart" viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="Top set load by week">';
+    for (var g = lo; g <= hi; g += 5) svg += '<line x1="' + L + '" x2="' + (W - 20) + '" y1="' + y(g) + '" y2="' + y(g) + '" stroke="#eef0f3"/><text x="' + (L - 8) + '" y="' + (y(g) + 4) + '" font-size="10" text-anchor="end" fill="#9aa1ac">' + g + "</text>";
+    var pts = data.map(function (v, i) { return v === null ? null : x(i) + "," + y(v); }).filter(Boolean).join(" ");
+    svg += '<polyline fill="none" stroke="#3a5bd9" stroke-width="2.5" points="' + pts + '"/>';
+    data.forEach(function (v, i) { svg += '<text x="' + x(i) + '" y="' + (H - 8) + '" font-size="11" text-anchor="middle" fill="#7a8290">Week ' + (i + 1) + (i === 3 ? " (deload)" : "") + "</text>"; if (v !== null) svg += '<circle cx="' + x(i) + '" cy="' + y(v) + '" r="4.5" fill="#fff" stroke="#3a5bd9" stroke-width="2"/><text x="' + x(i) + '" y="' + (y(v) - 10) + '" font-size="11" text-anchor="middle" fill="#2a2f38">' + v + "</text>"; });
+    svg += "</svg>";
+    return '<div class="page-head"><div><div class="eyebrow">Progress</div><h1>Top set load by week</h1><div class="sub">Built from the logged sets in the files you have imported. ' + (S.role === "coach" ? "" : "Your coach sees the same chart.") + "</div></div></div>" +
+      '<div class="panel chart-wrap"><div class="chart-tabs">' + names.map(function (n) { return '<button data-chart="' + n + '" class="' + (n === S.chart ? "on" : "") + '">' + n + "</button>"; }).join("") + "</div>" + svg + "</div>";
+  }
+
+  /* ---------- transfer (q6) ---------- */
+  function transferView() {
+    var coach = S.role === "coach", un = sessions.filter(function (s) { return !s.exported; }).length;
+    return '<div class="page-head"><div><div class="eyebrow">Transfer</div><h1>Export and import</h1><div class="sub">No hosted backend, no sign-in, no invite code. Programs and logs move as files you send yourselves.</div></div></div>' +
+      '<div class="flowline"><span class="box">Coach writes program</span><span class="arr">→ program file →</span><span class="box">Athlete imports and trains</span><span class="arr">→ log file →</span><span class="box">Coach reads log, comments, sees charts</span></div>' +
+      '<div class="xfer"><div class="panel"><h3>Program file · coach to athlete</h3><p>Weeks, days, exercises, sets, the progression default and overrides, plus the coach\'s comments.</p>' +
+        '<div class="file"><div class="ico">JSON</div><div>base-strength-v' + S.progVer + '.program.json<small>Block 1 · 4 weeks · 2 comments</small></div></div>' +
+        (coach ? '<button class="btn primary" data-xfer="exp-prog">Export program file</button>' : '<button class="btn primary" data-xfer="imp-prog">Import program file…</button> <span class="chip">current v' + S.progVer + "</span>") + "</div>" +
+      '<div class="panel"><h3>Log file · athlete to coach</h3><p>Every logged session: sets, RPE, interval blocks and notes.</p>' +
+        '<div class="file"><div class="ico">JSON</div><div>athlete-log-2026-12-05.json<small>' + sessions.length + " sessions · " + un + " not exported yet</small></div></div>" +
+        (coach ? '<button class="btn primary" data-xfer="imp-log">Import log file…</button> <span class="chip">' + S.logsImported + " sessions imported</span>" : '<button class="btn primary" data-xfer="exp-log">Export log file</button>') + "</div></div>" +
+      '<div class="banner" style="margin-top:16px">Back up by keeping the exported files. Data stays on this phone until you send a file.</div>';
+  }
+
+  /* ---------- render + events ---------- */
+  function render() {
+    renderNav();
+    var c = document.getElementById("content");
+    if (S.view === "train" && S.role === "coach") S.view = "program";
+    if (S.view === "train" && !S.tr) S.tr = newTr();
+    c.innerHTML = { program: programView, train: function () { return trainView(); }, log: logView, progress: progressView, transfer: transferView }[S.view]();
+  }
+  function go(v) { S.view = v; if (v === "train") S.tr = S.tr || newTr(); render(); window.scrollTo(0, 0); }
+  function resetTr() { S.tr = null; }
+
+  document.getElementById("nav").addEventListener("click", function (e) { var b = e.target.closest("[data-view]"); if (b) go(b.dataset.view); });
+  document.getElementById("roles").addEventListener("click", function (e) { var b = e.target.closest("[data-role]"); if (!b) return; S.role = b.dataset.role; if (S.view === "train") S.view = "program"; render(); });
+
+  var content = document.getElementById("content");
+  content.addEventListener("click", function (e) {
+    var t = e.target, q = function (s) { return t.closest(s); }, b;
+    if ((b = q("[data-go]"))) return go(b.dataset.go);
+    if ((b = q("[data-wk]"))) { var n = +b.dataset.wk; S.open[n] = !S.open[n]; return render(); }
+    if ((b = q("[data-d]"))) { S.week = +b.dataset.w; S.day = +b.dataset.d; S.open[S.week] = true; resetTr(); return render(); }
+    if ((b = q("[data-pick]"))) { var pk = b.dataset.pick.split(":"); S.pick = pk[0] === "x" ? null : { wk: +pk[0], mode: pk[1], target: null }; if (S.pick) S.open[S.pick.wk] = true; return render(); }
+    if ((b = q("[data-rmpick]"))) { var rp = b.dataset.rmpick.split(":"); S.pick = { wk: +rp[0], mode: "rm", target: +rp[1] }; return render(); }
+    if (q("[data-rmconfirm]")) { var wk6 = weeks[S.pick.wk - 1], ti = S.pick.target; S.pick = null; if (wk6.days.length < 2) { toast("A week needs at least one training day"); return render(); } wk6.days.splice(ti, 1); renum(wk6); S.week = wk6.n; S.day = Math.min(S.day, wk6.days.length - 1); resetTr(); toast("Day removed from Week " + wk6.n); return render(); }
+    if ((b = q("[data-addday]"))) { var ad = b.dataset.addday.split(":"), wk3 = weeks[+ad[0] - 1]; wk3.days.push(ad[1] === "iv" ? { focus: "Intervals", ex: [], iv: { name: "Intervals", items: [{ name: "New exercise", work: 30, rest: 30, rounds: 6 }] } } : { focus: "New day", ex: [{ name: "New exercise", sets: [[8,20],[8,20],[8,20]], last: { load: 20, reps: [8,8,8] }, ovr: null, note: "" }] }); renum(wk3); S.pick = null; S.week = wk3.n; S.day = wk3.days.length - 1; S.open[wk3.n] = true; resetTr(); return render(); }
+    if ((b = q("[data-mv]"))) { var wk4 = weeks[S.week - 1], m = +b.dataset.mv, j = S.day + m; if (j < 0 || j >= wk4.days.length) return; var tmp = wk4.days[S.day]; wk4.days[S.day] = wk4.days[j]; wk4.days[j] = tmp; S.day = j; renum(wk4); resetTr(); toast("Moved to day " + (j + 1)); return render(); }
+    if (q("[data-rmday]")) { S.pick = { wk: S.week, mode: "rm", target: S.day }; S.open[S.week] = true; return render(); }
+    if (q("[data-tpl]")) return toast("Day saved as a reusable template");
+    if (q("[data-addex]")) { day().ex.push({ name: "New exercise", sets: [[8,20],[8,20],[8,20]], last: { load: 20, reps: [8,8,8] }, ovr: null, note: "" }); resetTr(); return render(); }
+    if (q("[data-addivex]")) { day().iv.items.push({ name: "New exercise", work: 30, rest: 30, rounds: 6 }); resetTr(); return render(); }
+    if ((b = q("[data-rmivex]"))) { if (day().iv.items.length > 1) { day().iv.items.splice(+b.dataset.rmivex, 1); resetTr(); render(); } else toast("An interval day needs at least one exercise"); return; }
+    if ((b = q("[data-rmex]"))) { if (day().ex.length > 1) { day().ex.splice(+b.dataset.rmex, 1); resetTr(); render(); } else toast("A day needs at least one exercise"); return; }
+    if ((b = q("[data-addset]"))) { var ex = day().ex[+b.dataset.addset], l = ex.sets[ex.sets.length - 1]; ex.sets.push([l[0], l[1]]); resetTr(); return render(); }
+    if ((b = q("[data-ovr]"))) { var ex2 = day().ex[+b.dataset.ovr]; ex2.ovr = b.checked ? { min: def.min, max: def.max, inc: def.inc } : null; resetTr(); return render(); }
+    if ((b = q("[data-chart]"))) { S.chart = b.dataset.chart; return render(); }
+    if ((b = q("[data-cpost]"))) { var id = +b.dataset.cpost, inp = content.querySelector('[data-cin="' + id + '"]'); if (!inp.value.trim()) return; sessions.filter(function (s) { return s.id === id; })[0].comments.push({ who: "Coach", text: inp.value.trim() }); toast("Comment saved. It goes out in your next program file."); return render(); }
+    if ((b = q("[data-xfer]"))) {
+      var k = b.dataset.xfer;
+      if (k === "exp-prog") { S.progVer++; toast("Saved base-strength-v" + S.progVer + ".program.json. Send it to your athlete."); }
+      if (k === "imp-prog") { toast("Imported base-strength-v" + S.progVer + ".program.json"); }
+      if (k === "exp-log") { sessions.forEach(function (s) { s.exported = true; }); toast("Saved athlete-log-2026-12-05.json. Send it to your coach."); }
+      if (k === "imp-log") { S.logsImported = sessions.filter(function (s) { return s.exported; }).length; toast("Imported log file: " + S.logsImported + " sessions"); }
+      return render();
+    }
+    /* train */
+    var tr = S.tr; if (!tr) return;
+    if ((b = q("[data-step]"))) { tr.cur = +b.dataset.step; tr.rest = null; startDraft(tr); return render(); }
+    if ((b = q("[data-adj]"))) { var a = b.dataset.adj.split(":"); tr.draft[a[0]] = Math.max(0, tr.draft[a[0]] + +a[1]); return render(); }
+    if ((b = q("[data-rpe]"))) { tr.draft.rpe = +b.dataset.rpe; return render(); }
+    if ((b = q("[data-rest]"))) { if (b.dataset.rest === "skip") tr.rest = null; else tr.rest += 15; return render(); }
+    if ((b = q("[data-act]"))) {
+      var a2 = b.dataset.act, it = tr.items[tr.cur];
+      if (a2 === "usesug") { tr.draft.load = suggest(it.ex).load; }
+      if (a2 === "logset") { tr.logged[tr.cur].push({ reps: tr.draft.reps, load: tr.draft.load, rpe: tr.draft.rpe }); tr.rest = 90; startDraft(tr); tr.draft.load = tr.logged[tr.cur][tr.logged[tr.cur].length - 1].load; }
+      if (a2 === "next") { tr.cur++; tr.rest = null; startDraft(tr); }
+      if (a2 === "ivstart") { tr.ivs.phase = "work"; tr.ivs.ex = 0; tr.ivs.round = 0; tr.ivs.t = it.iv.items[0].work; }
+      if (a2 === "ivskip") return ivAdvance();
+      if (a2 === "ivend") { tr.ivs.phase = tr.logged[tr.cur].length ? "done" : "idle"; }
+      if (a2 === "finish") {
+        var w = weeks[S.week - 1], rows = [];
+        tr.items.forEach(function (it2, i) { if (it2.t === "ex") tr.logged[i].forEach(function (x, si) { rows.push([it2.ex.name, String(si + 1), x.reps, x.load, x.rpe]); }); });
+        var ivn = tr.items.filter(function (i) { return i.t === "iv"; })[0], ivi = tr.items.indexOf(ivn);
+        sessions.push({ id: sessions.length + 1, title: "Week " + S.week + " · " + day().name + " — " + day().focus, date: "Sat 5 Dec", exported: false, sets: rows, note: Object.keys(tr.notes).map(function (k2) { return tr.notes[k2]; }).filter(Boolean).join(" "), comments: [], iv: ivn ? tr.logged[ivi].length + " rounds of " + ivn.iv.work + " s work / " + ivn.iv.rest + " s rest" : "" });
+        tr.done = true; tr.rest = null; toast("Session saved to this Mac");
+      }
+      return render();
+    }
+  });
+  content.addEventListener("input", function (e) {
+    var t = e.target;
+    if (t.hasAttribute("data-focus")) { day().focus = t.value; return; }
+    if (t.dataset.def) { def[t.dataset.def] = +t.value; }
+    else if (t.dataset.f !== undefined) { day().ex[+t.dataset.e].sets[+t.dataset.s][+t.dataset.f] = +t.value; }
+    else if (t.dataset.ov) { day().ex[+t.dataset.ov][t.dataset.k] = +t.value; }
+    else if (t.dataset.ivname !== undefined) { day().iv.items[+t.dataset.ivname].name = t.value; }
+    else if (t.dataset.ivf) { var pf = t.dataset.ivf.split(":"); day().iv.items[+pf[0]][pf[1]] = Math.max(1, +t.value || 1); }
+    else if (t.hasAttribute("data-exnote")) { S.tr.notes[S.tr.cur] = t.value; }
+  });
+  content.addEventListener("change", function (e) { if (e.target.dataset && (e.target.dataset.def || e.target.dataset.f !== undefined || e.target.dataset.ov || e.target.dataset.iv)) { resetTr(); render(); } });
+
+  setInterval(tick, 1000);
+  render();
+})();
+</script>
+</body>
+</html>

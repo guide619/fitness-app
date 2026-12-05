@@ -1,0 +1,9 @@
+{
+  "name": "fitness-app",
+  "private": true,
+  "description": "Strength Log: phone-first training log, file-based coach transfer",
+  "scripts": {
+    "test": "node --test test/logic.test.js",
+    "start": "open src/index.html"
+  }
+}
