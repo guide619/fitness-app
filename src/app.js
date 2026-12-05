@@ -241,7 +241,7 @@
       '<div class="head-actions"><button class="btn" data-go="transfer">' + (coach ? 'Import newer log file…' : 'Export log file…') + '</button></div></div>' +
       (coach && waiting ? '<div class="banner">' + waiting + ' session waiting in the athlete\'s next log file.</div>' : '') +
       '<div class="stack">' + (list.length ? list.slice().reverse().map(function (s) {
-        return '<div class="panel log-card"><div class="log-top"><div><div class="log-title">' + esc(s.title) + '</div><div class="editor-meta">' + esc(s.date) + '</div></div>' + (s.exported ? '<span class="chip ok">in log file</span>' : '<span class="chip">not exported yet</span>') + '</div>' +
+        return '<div class="panel log-card"><div class="log-top"><div><div class="log-title">' + esc(s.title) + '</div><div class="editor-meta">' + esc(s.date) + (s.athlete ? ' · ' + esc(s.athlete) : '') + '</div></div>' + (s.exported ? '<span class="chip ok">in log file</span>' : '<span class="chip">not exported yet</span>') + '</div>' +
           '<table class="log-sets"><thead><tr><th>Exercise</th><th>Set</th><th>Reps</th><th>Load</th><th>RPE</th></tr></thead><tbody>' + s.sets.map(function (r) { return '<tr><td>' + esc(r.exercise) + '</td><td>' + r.set + '</td><td>' + r.reps + '</td><td>' + fmt(r.load) + '</td><td>' + r.rpe + '</td></tr>'; }).join('') + '</tbody></table>' +
           (s.intervals.length ? '<div class="log-note">Interval block · ' + s.intervals.length + ' rounds: ' + s.intervals.map(function (x) { return esc(x.exercise) + ' ' + x.work + ' s / ' + x.rest + ' s'; }).join(', ') + '</div>' : '') +
           (s.note ? '<div class="log-note">' + esc(s.note) + '</div>' : '') +
@@ -448,7 +448,7 @@
       if (act === 'ivstart') { tr.ivs = { idx: 0, t: 0 }; ivEnterPhase(tr); }
       if (act === 'ivskip') { if (tr.ivs) ivAdvance(tr); }
       if (act === 'finish') {
-        var rec = L.buildSessionRecord(tr, { id: 's' + Date.now(), title: 'Week ' + tr.week + ' · ' + tr.dayName + ' - ' + tr.focus, date: today() });
+        var rec = L.buildSessionRecord(tr, { id: 's' + Date.now(), title: 'Week ' + tr.week + ' · ' + tr.dayName + ' - ' + tr.focus, date: today(), athlete: S.name });
         S.logs.push(rec);
         tr.done = true; tr.rest = null;
         toast('Session saved to this phone');

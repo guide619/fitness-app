@@ -138,3 +138,9 @@ test('buildSessionRecord flattens logged sets and interval rounds', () => {
   assert.equal(s.note, 'felt heavy');
   assert.equal(s.exported, false);
 });
+
+test('buildSessionRecord stores athlete name from meta', () => {
+  const tr = { week: 1, day: 0, items: [], logged: [], notes: {} };
+  const s = L.buildSessionRecord(tr, { id: 'x2', title: 'W1 D1', date: '2026-12-05', athlete: 'Guide' });
+  assert.equal(s.athlete, 'Guide');
+});
