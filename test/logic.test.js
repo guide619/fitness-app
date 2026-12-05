@@ -51,7 +51,7 @@ test('addDay appends a strength or interval day and renumbers by position', () =
   L.addDay(wk, 'interval');
   assert.equal(wk.days.length, 2);
   assert.ok(wk.days[1].iv);
-  assert.deepEqual(wk.days.map((d) => d.name), ['Day 1', 'Day 2']);
+  assert.deepEqual(wk.days.map((d) => d.name), ['Mon', 'Tue']);
 });
 
 test('removeDay refuses to empty a week', () => {
@@ -64,7 +64,7 @@ test('removeDay drops the day and renumbers', () => {
   L.removeDay(wk, 0);
   assert.equal(wk.days.length, 1);
   assert.equal(wk.days[0].focus, 'B');
-  assert.equal(wk.days[0].name, 'Day 1');
+  assert.equal(wk.days[0].name, 'Mon');
 });
 
 test('moveDay swaps with neighbour and renumbers; edge moves are no-ops', () => {
@@ -72,7 +72,7 @@ test('moveDay swaps with neighbour and renumbers; edge moves are no-ops', () => 
   assert.equal(L.moveDay(wk, 0, -1), false);
   assert.equal(L.moveDay(wk, 0, 1), true);
   assert.deepEqual(wk.days.map((d) => d.focus), ['B', 'A']);
-  assert.deepEqual(wk.days.map((d) => d.name), ['Day 1', 'Day 2']);
+  assert.deepEqual(wk.days.map((d) => d.name), ['Mon', 'Tue']);
 });
 
 test('intervalPlan: each exercise runs its own work/rest/rounds in order', () => {
@@ -143,4 +143,9 @@ test('buildSessionRecord stores athlete name from meta', () => {
   const tr = { week: 1, day: 0, items: [], logged: [], notes: {} };
   const s = L.buildSessionRecord(tr, { id: 'x2', title: 'W1 D1', date: '2026-12-05', athlete: 'Guide' });
   assert.equal(s.athlete, 'Guide');
+});
+
+test('a week holds at most Mon to Fri: a sixth day is refused', () => {
+  const wk = { n: 1, days: [1, 2, 3, 4, 5].map((i) => ({ name: 'x', focus: 'f', ex: [] })) };
+  assert.throws(() => L.addDay(wk, 'strength'), /Mon to Fri/);
 });
