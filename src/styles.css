@@ -523,8 +523,8 @@
   .content { overflow-x: hidden; }
 [hidden] { display: none !important; }
 .login { min-height: 100vh; display: grid; place-items: center; padding: 16px; background: var(--bg); }
-.login-card { width: 100%; max-width: 360px; display: flex; flex-direction: column; gap: 12px; }
+.login-card { width: 100%; max-width: 360px; display: flex; flex-direction: column; gap: 12px; padding: 20px; box-sizing: border-box; }
 .login-card label { font-size: 12px; color: var(--ink-3); }
-.txt-input { font: inherit; font-size: 16px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; min-height: 44px; }
+.txt-input { font: inherit; font-size: 16px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; min-height: 44px; width: 100%; box-sizing: border-box; }
 .login-error { color: var(--bad, #b42318); font-size: 12.5px; min-height: 16px; }
 .user-name { font-size: 13px; font-weight: 600; color: var(--ink); margin-right: 8px; }
