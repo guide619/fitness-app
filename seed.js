@@ -30,6 +30,7 @@
       const days = JSON.parse(JSON.stringify(base));
       const deload = i === 3;
       const picked = deload ? [days[0], days[2]] : days;
+      picked.forEach(function (d, j) { d.date = root.StrengthLog.isoPlus(start, j); });
       const wk = { n: i + 1, start: start, deload: deload, days: picked };
       root.StrengthLog.renumber(wk);
       return wk;
