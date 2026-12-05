@@ -13,7 +13,7 @@
     var saved = null;
     try { saved = JSON.parse(localStorage.getItem(KEY)); } catch (e) { saved = null; }
     if (saved && saved.program) return Object.assign(defaults(), saved);
-    return Object.assign(defaults(), { program: window.StrengthLogSeed.seedProgram() });
+    return defaults();
   }
   function defaults() {
     return { role: null, name: '', view: 'program', week: 1, day: 0, open: { 1: true }, chart: null, pick: null, logs: [], train: null, program: null };
@@ -297,6 +297,12 @@
   var VIEWS = { program: programView, train: function () { return trainView(); }, log: logView, progress: progressView, transfer: transferView };
   function render() {
     if (!S.role) return;
+    if (!S.program) {
+      document.getElementById('nav').innerHTML = '';
+      document.getElementById('crumb-program').textContent = 'No program';
+      content.innerHTML = '<div class="panel"><h3>No program yet</h3><p>Import the program file from your coach to start.</p><button class="btn primary" data-xfer="imp-prog">Import program file…</button></div>';
+      return save();
+    }
     renderNav();
     document.getElementById('crumb-program').textContent = S.program.name + ' · Block 1';
     content.innerHTML = VIEWS[S.view]();
