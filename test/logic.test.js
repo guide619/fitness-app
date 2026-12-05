@@ -172,3 +172,10 @@ test('addDay gives the new day the date passed in (today by default in the app)'
   L.addDay(wk, 'interval', '2026-12-06');
   assert.deepEqual(wk.days.map((d) => d.date), ['2026-12-05', '2026-12-06']);
 });
+
+test('logFileName puts the athlete name and date in the file name', () => {
+  assert.equal(L.logFileName('Guide', '2026-12-05'), 'athlete-log-guide-2026-12-05.json');
+  assert.equal(L.logFileName('  Somchai  Jai-dee ', '2026-12-05'), 'athlete-log-somchai-jai-dee-2026-12-05.json');
+  assert.equal(L.logFileName('', '2026-12-05'), 'athlete-log-2026-12-05.json');
+  assert.equal(L.logFileName('สมชาย', '2026-12-05'), 'athlete-log-สมชาย-2026-12-05.json');
+});

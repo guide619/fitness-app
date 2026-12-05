@@ -287,8 +287,8 @@
       '<div class="file"><div class="ico">JSON</div><div>' + esc(S.program.name.toLowerCase().replace(/\s+/g, '-')) + '.program.json<small>v' + pv + ' · ' + S.program.weeks.length + ' weeks</small></div></div>' +
       (coach ? '<button class="btn primary" data-xfer="exp-prog">Export program file</button>' : '<button class="btn primary" data-xfer="imp-prog">Import program file…</button> <span class="chip">current v' + pv + '</span>') + '</div>' +
       '<div class="panel"><h3>Log file · athlete to coach</h3><p>Every logged session: sets, RPE, interval blocks and notes.</p>' +
-      '<div class="file"><div class="ico">JSON</div><div>athlete-log-' + today() + '.json<small>' + S.logs.length + ' sessions · ' + unexp + ' not exported yet</small></div></div>' +
-      (coach ? '<button class="btn primary" data-xfer="imp-log">Import log file…</button>' : '<button class="btn primary" data-xfer="exp-log">Export log file</button>') + '</div></div>' +
+      '<div class="file"><div class="ico">JSON</div><div>' + L.logFileName(S.name, today()) + '<small>' + S.logs.length + ' sessions · ' + unexp + ' not exported yet</small></div></div>' +
+      (coach ? '<button class="btn primary" data-xfer="imp-log">Import log file…</button>' : '<button class="btn primary" data-xfer="exp-log">Export log file</button><button class="btn" data-xfer="imp-log">Import log file…</button>') + '</div></div>' +
       '<div class="banner" style="margin-top:16px">Data stays on this phone until you send a file. Keep the exported files as a backup.</div>';
   }
 
@@ -363,7 +363,7 @@
     }
     if (k === 'exp-log') {
       S.logs.forEach(function (s) { s.exported = true; });
-      download('athlete-log-' + today() + '.json', JSON.stringify({ kind: 'log', sessions: S.logs }, null, 2));
+      download(L.logFileName(S.name, today()), JSON.stringify({ kind: 'log', sessions: S.logs }, null, 2));
       toast('Saved athlete log. Send it to your coach.');
     }
     if (k === 'imp-log') {
